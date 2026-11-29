@@ -187,65 +187,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* =================================================================
-          2. PLACEMENT STATISTICS (Real numbers from GET /api/v1/public/stats)
-          ================================================================= */}
-      {stats && (stats.activeDrivesCount > 0 || stats.partnerCompaniesCount > 0 || stats.placedStudentsCount > 0) && (
-        <section
-          style={{
-            backgroundColor: '#FAF6F5',
-            borderBottom: '1px solid var(--gv-border, #D8D2C2)',
-            padding: '36px 0',
-          }}
-        >
-          <div className="gv-container">
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                gap: '24px',
-                textAlign: 'center',
-              }}
-            >
-              <div style={{ padding: '16px', backgroundColor: '#FFFFFF', borderRadius: '6px', border: '1px solid #E6E1DC' }}>
-                <div style={{ fontSize: '2.2rem', fontWeight: 700, color: 'var(--gv-primary, #563828)' }}>
-                  {stats.activeDrivesCount}
-                </div>
-                <div style={{ fontSize: '0.88rem', color: '#555555', marginTop: '4px', fontWeight: 600 }}>
-                  Active Campus Drives
-                </div>
-              </div>
+            
 
-              <div style={{ padding: '16px', backgroundColor: '#FFFFFF', borderRadius: '6px', border: '1px solid #E6E1DC' }}>
-                <div style={{ fontSize: '2.2rem', fontWeight: 700, color: 'var(--gv-sage-green-dark, #4D5735)' }}>
-                  {stats.partnerCompaniesCount}
-                </div>
-                <div style={{ fontSize: '0.88rem', color: '#555555', marginTop: '4px', fontWeight: 600 }}>
-                  Verified Partner Recruiters
-                </div>
-              </div>
-
-              <div style={{ padding: '16px', backgroundColor: '#FFFFFF', borderRadius: '6px', border: '1px solid #E6E1DC' }}>
-                <div style={{ fontSize: '2.2rem', fontWeight: 700, color: 'var(--gv-primary, #563828)' }}>
-                  {stats.placedStudentsCount}
-                </div>
-                <div style={{ fontSize: '0.88rem', color: '#555555', marginTop: '4px', fontWeight: 600 }}>
-                  Placed Candidates
-                </div>
-              </div>
-
-              <div style={{ padding: '16px', backgroundColor: '#FFFFFF', borderRadius: '6px', border: '1px solid #E6E1DC' }}>
-                <div style={{ fontSize: '2.2rem', fontWeight: 700, color: 'var(--gv-portal-cyan-dark, #117A8B)' }}>
-                  {stats.totalDrivesCount}
-                </div>
-                <div style={{ fontSize: '0.88rem', color: '#555555', marginTop: '4px', fontWeight: 600 }}>
-                  Total Drives Conducted
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* =================================================================
           3. KEY PLATFORM FEATURES
@@ -491,99 +434,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* =================================================================
-          6. PARTNER COMPANIES DIRECTORY PREVIEW
-          ================================================================= */}
-      <section className="gv-section gv-section--sand" style={{ borderTop: '1px solid var(--gv-border)' }}>
-        <div className="gv-container">
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'flex-end',
-              flexWrap: 'wrap',
-              gap: '16px',
-              marginBottom: '32px',
-            }}
-          >
-            <div>
-              <p className="gv-section-eyebrow" style={{ color: 'var(--gv-sage-green-dark, #4D5735)', fontWeight: 700 }}>
-                Corporate Association
-              </p>
-              <h2 className="gv-section-title" style={{ fontFamily: 'serif', color: 'var(--gv-primary, #563828)', margin: 0 }}>
-                Audited Partner Recruiters
-              </h2>
-            </div>
-            <Link to={ROUTES.PARTNER_COMPANIES} className="gv-btn gv-btn--outline gv-btn--sm">
-              All Partner Companies →
-            </Link>
-          </div>
-
-          {companiesLoading ? (
-            <div style={{ textAlign: 'center', padding: '30px', color: '#777' }}>
-              Loading verified companies...
-            </div>
-          ) : partnerCompanies.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '30px', color: '#777' }}>
-              Corporate recruiter directory is being updated for the current recruitment session.
-            </div>
-          ) : (
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                gap: '18px',
-              }}
-            >
-              {partnerCompanies.map((c) => (
-                <div
-                  key={c.id}
-                  style={{
-                    backgroundColor: '#FFFFFF',
-                    borderRadius: '8px',
-                    border: '1px solid var(--gv-border, #D8D2C2)',
-                    padding: '20px',
-                    textAlign: 'center',
-                    boxShadow: '0 2px 6px rgba(0,0,0,0.03)',
-                  }}
-                >
-                  <div
-                    style={{
-                      width: '48px',
-                      height: '48px',
-                      borderRadius: '50%',
-                      backgroundColor: 'var(--gv-bg-sand, #F0EAE1)',
-                      color: 'var(--gv-primary, #563828)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: '1.4rem',
-                      fontWeight: 700,
-                      margin: '0 auto 12px',
-                    }}
-                  >
-                    
-                  </div>
-                  <h4 style={{ fontSize: '1rem', color: 'var(--gv-primary, #563828)', marginBottom: '4px', fontWeight: 700 }}>
-                    {c.companyName}
-                  </h4>
-                  {c.website && (
-                    <a
-                      href={c.website.startsWith('http') ? c.website : `https://${c.website}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{ fontSize: '0.8rem', color: 'var(--gv-portal-cyan-dark, #117A8B)', textDecoration: 'underline' }}
-                    >
-                      Visit Website ↗
-                    </a>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-
+      
       {/* =================================================================
           7. INSTITUTIONAL PLACEMENT BYLAWS
           ================================================================= */}

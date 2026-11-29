@@ -332,7 +332,7 @@ export default function OfficerStudents() {
                               variant="outline"
                               onClick={() => setSelectedStudent(s)}
                             >
-                              Inspect KYC 🔍
+                              Inspect KYC 
                             </Button>
                             {statusFilter === 'SUBMITTED' && (
                               <Button
@@ -341,7 +341,7 @@ export default function OfficerStudents() {
                                 onClick={() => handleApprove(s.id)}
                                 disabled={actionLoading}
                               >
-                                Approve ✓
+                                Approve 
                               </Button>
                             )}
                           </div>

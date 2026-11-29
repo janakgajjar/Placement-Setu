@@ -132,7 +132,6 @@ export default function ResetPasswordPage() {
                 fontWeight: 600,
               }}
             >
-              <span>⚠️</span>
               <span>{serverError}</span>
             </div>
           )}

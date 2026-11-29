@@ -89,10 +89,10 @@ export default function OfficerDashboard() {
 
         <div style={{ marginTop: '24px', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
           <Link to={ROUTES.OFFICER_APPROVALS} className="gv-btn gv-btn--primary gv-btn--sm">
-            Open Approvals Desk →
+            Open Approvals Desk 
           </Link>
           <Link to={ROUTES.OFFICER_STUDENTS} className="gv-btn gv-btn--sage gv-btn--sm">
-            Student KYC Verification 🎓
+            Student KYC Verification 
           </Link>
           <Link to={ROUTES.OFFICER_COMPANIES} className="gv-btn gv-btn--secondary gv-btn--sm">
             View All Corporate Partners

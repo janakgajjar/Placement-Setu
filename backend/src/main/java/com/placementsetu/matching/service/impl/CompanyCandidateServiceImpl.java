@@ -80,9 +80,19 @@ public class CompanyCandidateServiceImpl implements CompanyCandidateService {
             predicates.add(cb.equal(root.get("approvalStatus"), ProfileApprovalStatus.APPROVED));
             predicates.add(cb.isFalse(root.get("placementLocked")));
 
-            // 2. Course filter
+            // 2. Course filter (supports both full name e.g. "Master of Computer Applications (MCA)" and short code "MCA")
             if (course != null && !course.trim().isEmpty()) {
-                predicates.add(cb.equal(cb.lower(root.get("course")), course.trim().toLowerCase()));
+                String normalizedCourse = course.trim().toLowerCase();
+                java.util.regex.Matcher abbrMatcher = java.util.regex.Pattern.compile("\\(([^)]+)\\)").matcher(normalizedCourse);
+                if (abbrMatcher.find()) {
+                    String abbr = abbrMatcher.group(1).trim();
+                    predicates.add(cb.or(
+                            cb.equal(cb.lower(root.get("course")), normalizedCourse),
+                            cb.equal(cb.lower(root.get("course")), abbr)
+                    ));
+                } else {
+                    predicates.add(cb.equal(cb.lower(root.get("course")), normalizedCourse));
+                }
             }
 
             // 3. Min CGPA filter

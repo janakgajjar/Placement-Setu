@@ -7,9 +7,10 @@ import Modal from '../../components/ui/Modal';
 import api from '../../lib/api';
 
 export default function CompanyApprovals() {
-  const [activeTab, setActiveTab] = useState('drives'); // 'drives' | 'companies'
+  const [activeTab, setActiveTab] = useState('drives'); // 'drives' | 'companies' | 'students'
   const [companies, setCompanies] = useState([]);
   const [pendingDrives, setPendingDrives] = useState([]);
+  const [pendingStudents, setPendingStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState(null);
 
@@ -21,9 +22,10 @@ export default function CompanyApprovals() {
   async function loadPendingData() {
     try {
       setLoading(true);
-      const [compRes, driveRes] = await Promise.allSettled([
+      const [compRes, driveRes, studentRes] = await Promise.allSettled([
         api.officer.getPendingCompanies(),
         api.officer.getDrives('?status=PENDING_APPROVAL&size=50'),
+        api.officer.getStudentProfiles('?status=SUBMITTED&size=50'),
       ]);
 
       if (compRes.status === 'fulfilled' && compRes.value?.data) {
@@ -31,6 +33,9 @@ export default function CompanyApprovals() {
       }
       if (driveRes.status === 'fulfilled' && driveRes.value?.data) {
         setPendingDrives(driveRes.value.data.content || []);
+      }
+      if (studentRes.status === 'fulfilled' && studentRes.value?.data) {
+        setPendingStudents(studentRes.value.data.content || []);
       }
     } catch (err) {
       console.warn('Error loading pending approval queue:', err);
@@ -64,6 +69,36 @@ export default function CompanyApprovals() {
       await loadPendingData();
     } catch (err) {
       alert(err.message || 'Rejection failed');
+    }
+  };
+
+  // Student Profile Approvals
+  const handleApproveStudent = async (profileId, name) => {
+    try {
+      setActionLoading(true);
+      await api.officer.approveStudentProfile(profileId);
+      setFeedback(`Student "${name}" profile approved! They are now eligible for campus placements and visible to recruiters.`);
+      await loadPendingData();
+    } catch (err) {
+      alert(err.message || 'Student profile approval failed');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleRequestStudentChanges = async (profileId, name) => {
+    const remarks = window.prompt(`Enter revision remarks for "${name}" (min 5 chars):`, 'Please update your academic details and resubmit.');
+    if (!remarks || remarks.trim().length < 5) return;
+
+    try {
+      setActionLoading(true);
+      await api.officer.requestProfileChanges(profileId, remarks.trim());
+      setFeedback(`Changes requested for "${name}". The student has been notified.`);
+      await loadPendingData();
+    } catch (err) {
+      alert(err.message || 'Failed to request changes');
+    } finally {
+      setActionLoading(false);
     }
   };
 
@@ -288,6 +323,41 @@ export default function CompanyApprovals() {
             </span>
           )}
         </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('students')}
+          style={{
+            background: 'none',
+            border: 'none',
+            padding: '8px 16px',
+            fontSize: '0.95rem',
+            fontWeight: activeTab === 'students' ? 700 : 500,
+            color: activeTab === 'students' ? 'var(--gv-primary, #563828)' : 'var(--gv-text-subtle, #666)',
+            borderBottom: activeTab === 'students' ? '3px solid var(--gv-primary, #563828)' : '3px solid transparent',
+            marginBottom: '-10px',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+          }}
+        >
+          <span> Pending Student Profiles</span>
+          {pendingStudents.length > 0 && (
+            <span
+              style={{
+                backgroundColor: '#2E7D32',
+                color: '#fff',
+                fontSize: '0.74rem',
+                fontWeight: 700,
+                borderRadius: '10px',
+                padding: '1px 7px',
+              }}
+            >
+              {pendingStudents.length}
+            </span>
+          )}
+        </button>
       </div>
 
       {/* Tab 1: Pending Drives */}
@@ -465,6 +535,88 @@ export default function CompanyApprovals() {
                     <tr>
                       <td colSpan="5" style={{ textAlign: 'center', padding: '35px', color: 'var(--gv-text-subtle)' }}>
                         ✓ No companies pending verification. All applications are up to date.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      )}
+
+      {/* Tab 3: Pending Student Profiles */}
+      {activeTab === 'students' && (
+        <Card title="Pending Student Profile Approvals (KYC &amp; Placement Eligibility)" watermark>
+          <p style={{ fontSize: '0.88rem', color: 'var(--gv-text-muted)', marginBottom: '20px' }}>
+            Review submitted student KYC profiles below. Once approved by a Placement Officer, the student becomes eligible for placement drives and visible to recruiters.
+          </p>
+
+          {loading ? (
+            <div style={{ padding: '30px', textAlign: 'center', color: '#666' }}>
+              Loading pending student profiles...
+            </div>
+          ) : (
+            <div className="gv-table-responsive">
+              <table className="gv-table">
+                <thead>
+                  <tr>
+                    <th>Student Name</th>
+                    <th>Course &amp; Batch</th>
+                    <th>APAAR / ABC ID</th>
+                    <th>CGPA / Backlogs</th>
+                    <th>Status</th>
+                    <th>Officer Decision</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pendingStudents.length > 0 ? (
+                    pendingStudents.map((s) => (
+                      <tr key={s.id}>
+                        <td>
+                          <strong style={{ color: 'var(--gv-primary-brown)', fontSize: '0.95rem' }}>
+                            {s.fullName}
+                          </strong>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--gv-text-subtle)' }}>{s.email}</div>
+                        </td>
+                        <td>
+                          {s.course} ({s.graduationYear || 2026})
+                        </td>
+                        <td>
+                          <code>{s.apparId || 'N/A'}</code>
+                        </td>
+                        <td>
+                          {s.cgpa ? `${s.cgpa} CGPA` : 'N/A'} • {s.backlogs ?? 0} backlogs
+                        </td>
+                        <td>
+                          <Badge status={s.approvalStatus || 'SUBMITTED'} />
+                        </td>
+                        <td>
+                          <div style={{ display: 'flex', gap: '8px' }}>
+                            <Button
+                              size="sm"
+                              variant="sage"
+                              onClick={() => handleApproveStudent(s.id, s.fullName)}
+                              disabled={actionLoading}
+                            >
+                              Approve &amp; Make Eligible ✓
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleRequestStudentChanges(s.id, s.fullName)}
+                              disabled={actionLoading}
+                            >
+                              Request Changes
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan="6" style={{ textAlign: 'center', padding: '35px', color: 'var(--gv-text-subtle)' }}>
+                        ✓ No student profiles pending verification. All submitted KYC profiles have been reviewed.
                       </td>
                     </tr>
                   )}

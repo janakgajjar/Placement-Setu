@@ -1320,7 +1320,7 @@ export default function StudentProfile() {
               disabled={saving}
               style={{ minWidth: '180px' }}
             >
-              {saving ? 'Saving...' : '💾 Save Profile Changes'}
+              {saving ? 'Saving...' : ' Save Profile Changes'}
             </button>
           </div>
         </form>

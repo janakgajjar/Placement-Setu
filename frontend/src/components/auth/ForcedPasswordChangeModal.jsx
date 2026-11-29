@@ -125,7 +125,7 @@ export default function ForcedPasswordChangeModal({ isOpen }) {
               }}
               aria-hidden="true"
             >
-              ✓
+              
             </div>
             <h3 style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--gv-primary, #563828)', marginBottom: '8px' }}>
               Success
@@ -164,7 +164,7 @@ export default function ForcedPasswordChangeModal({ isOpen }) {
                   border: '2px solid #FFE0B2',
                 }}
               >
-                🔒
+                
               </div>
               <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--gv-primary, #563828)', marginBottom: '6px' }}>
                 Mandatory Password Change
@@ -193,7 +193,6 @@ export default function ForcedPasswordChangeModal({ isOpen }) {
                   border: '1px solid #EF9A9A',
                 }}
               >
-                <span>⚠️</span>
                 <span>{errors.form}</span>
               </div>
             )}

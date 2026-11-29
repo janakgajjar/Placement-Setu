@@ -344,14 +344,15 @@ export const api = {
   // Placement Officer & Admin
   officer: {
     getDrives: (params = '') => request(`/placement-officers/drives${params}`),
-    approveDrive: (driveId) =>
+    approveDrive: (driveId, remarks = 'Approved and published by Placement Officer') =>
       request(`/placement-officers/drives/${driveId}/approve`, {
         method: 'POST',
+        body: JSON.stringify({ remarks }),
       }),
     rejectDrive: (driveId, reason) =>
       request(`/placement-officers/drives/${driveId}/reject`, {
         method: 'POST',
-        body: JSON.stringify({ reason }),
+        body: JSON.stringify({ remarks: reason }),
       }),
     getPendingCompanies: () => request('/admin/companies/pending'),
     approveCompany: (companyId) =>

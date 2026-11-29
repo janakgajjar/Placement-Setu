@@ -79,7 +79,7 @@ export default function PartnerCompanies() {
                   </h3>
                   {c.address && (
                     <p style={{ fontSize: '0.84rem', color: 'var(--gv-text-subtle)', marginTop: '4px' }}>
-                      📍 {c.address}
+                       {c.address}
                     </p>
                   )}
                   {c.website && (
@@ -90,13 +90,13 @@ export default function PartnerCompanies() {
                         rel="noopener noreferrer"
                         style={{ fontSize: '0.82rem', color: 'var(--gv-portal-cyan-dark)', textDecoration: 'underline' }}
                       >
-                        Visit Corporate Website ↗
+                        Visit Corporate Website 
                       </a>
                     </p>
                   )}
                   <div className="gv-card__footer" style={{ marginTop: '18px' }}>
                     <span style={{ fontSize: '0.75rem', color: 'var(--gv-primary-brown)', fontWeight: 700 }}>
-                      ✓ Verified Employer
+                      Verified Employer
                     </span>
                     <span style={{ fontSize: '0.8rem', color: 'var(--gv-text-muted)' }}>
                       Active Partner
@@ -124,7 +124,7 @@ export default function PartnerCompanies() {
               Corporate recruiters are provisioned directly by the Gujarat Vidyapith Placement Office. Contact our Placement Cell to schedule on-campus or virtual campus recruitment drives.
             </p>
             <Link to={ROUTES.CONTACT} className="gv-btn gv-btn--primary gv-btn--lg">
-              Contact Placement Cell →
+              Contact Placement Cell 
             </Link>
           </div>
         </div>

@@ -428,9 +428,7 @@ export default function CompanyDrives() {
 
       {/* Top Banner and Action */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '12px' }}>
-        <p style={{ color: 'var(--gv-text-muted)', margin: 0, fontSize: '0.9rem' }}>
-          Workflow: <strong>DRAFT</strong> → <em>Submit for Approval</em> → <strong>PENDING APPROVAL</strong> → <em>Officer Review</em> → <strong>PUBLISHED / REJECTED</strong>
-        </p>
+        
 
         <Link to={ROUTES.COMPANY_DRIVE_CREATE} className="gv-btn gv-btn--primary gv-btn--sm">
           + Create New Placement Drive
@@ -493,7 +491,7 @@ export default function CompanyDrives() {
                       <tr key={d.id}>
                         <td>
                           <strong style={{ color: 'var(--gv-primary-brown)', fontSize: '0.92rem' }}>{d.jobTitle}</strong>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--gv-text-subtle)' }}>📍 {d.location || 'Ahmedabad'}</div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--gv-text-subtle)' }}> {d.location || 'Ahmedabad'}</div>
                           {d.status === 'REJECTED' && d.rejectionReason && (
                             <div
                               style={{

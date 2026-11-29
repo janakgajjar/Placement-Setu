@@ -842,7 +842,7 @@ export default function OfficerCompanies() {
                               border: '1px solid #FFCDD2',
                             }}
                           >
-                            
+                            Delete
                           </button>
                         </div>
                       </td>
@@ -1479,7 +1479,7 @@ export default function OfficerCompanies() {
                       variant="secondary"
                       onClick={() => copyToClipboard(resetSuccessCreds.temporaryPassword)}
                     >
-                      {copied ? 'Copied! ✓' : '📋 Copy Password'}
+                      {copied ? 'Copied! ✓' : ' Copy Password'}
                     </Button>
                     <Button
                       type="button"

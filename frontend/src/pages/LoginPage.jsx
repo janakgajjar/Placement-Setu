@@ -249,7 +249,7 @@ export default function LoginPage() {
             lineHeight: 1.4,
           }}
         >
-          <span>ℹ️</span>
+        
           <div>{infoNotice}</div>
         </div>
       )}
@@ -270,7 +270,6 @@ export default function LoginPage() {
             gap: '8px',
           }}
         >
-          <span>⚠️</span>
           <span>Your session has expired. Please sign in again to continue.</span>
         </div>
       )}
@@ -438,7 +437,7 @@ export default function LoginPage() {
                 border: '2px solid #FFCDD2',
               }}
             >
-              🔒
+              
             </div>
             <h3 style={{ fontSize: '1.3rem', fontWeight: 700, color: '#C62828', marginBottom: '8px' }}>
               Account Temporarily Locked
@@ -458,7 +457,7 @@ export default function LoginPage() {
                 textAlign: 'left',
               }}
             >
-              ℹ️ <strong>Security Protection:</strong> Your account is protected against unauthorized brute-force attempts. Please wait 15 minutes before retrying, or click <strong>Forgot Password</strong> to recover access.
+               <strong>Security Protection:</strong> Your account is protected against unauthorized brute-force attempts. Please wait 15 minutes before retrying, or click <strong>Forgot Password</strong> to recover access.
             </div>
             <Button
               type="button"
