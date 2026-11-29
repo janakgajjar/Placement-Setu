@@ -57,7 +57,7 @@ export default function PoliciesBylaws() {
 
           <div style={{ textAlign: 'center', marginTop: '40px' }}>
             <Link to={ROUTES.LOGIN} className="gv-btn gv-btn--primary gv-btn--lg">
-              Proceed to Portal Login →
+              Proceed to Portal Login 
             </Link>
           </div>
         </div>

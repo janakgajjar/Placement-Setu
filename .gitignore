@@ -38,3 +38,6 @@ target/
 
 .DS_Store
 Thumbs.db
+
+# Local uploaded resumes
+backend/data/

@@ -71,7 +71,7 @@ export default function NotFound() {
             textDecoration: 'none',
           }}
         >
-          ← Return to Placement Setu Home
+          Return to Placement Setu Home
         </Link>
       </div>
     </div>

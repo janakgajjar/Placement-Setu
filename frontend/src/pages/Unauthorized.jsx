@@ -51,7 +51,7 @@ export default function Unauthorized() {
               border: '2px solid #FFCDD2',
             }}
           >
-            🛡️
+            
           </div>
 
           <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#C62828', marginBottom: '8px' }}>
@@ -75,7 +75,7 @@ export default function Unauthorized() {
                   className="gv-btn gv-btn--primary"
                   onClick={handleDashboardRedirect}
                 >
-                  Go to My Dashboard →
+                  Go to My Dashboard 
                 </button>
                 <button
                   type="button"
@@ -87,7 +87,7 @@ export default function Unauthorized() {
               </>
             ) : (
               <Link to={ROUTES.LOGIN} replace className="gv-btn gv-btn--primary">
-                Sign In →
+                Sign In 
               </Link>
             )}
             <Link to={ROUTES.HOME} className="gv-btn gv-btn--secondary">

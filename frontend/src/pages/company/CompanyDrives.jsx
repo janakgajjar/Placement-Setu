@@ -240,7 +240,7 @@ export default function CompanyDrives() {
 
             {editError && (
               <div style={{ backgroundColor: '#FFEBEE', border: '1px solid #EF5350', color: '#C62828', padding: '10px 14px', borderRadius: '4px', marginBottom: '16px', fontSize: '0.85rem' }}>
-                ⚠️ {editError}
+                {editError}
               </div>
             )}
 
@@ -428,9 +428,7 @@ export default function CompanyDrives() {
 
       {/* Top Banner and Action */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '12px' }}>
-        <p style={{ color: 'var(--gv-text-muted)', margin: 0, fontSize: '0.9rem' }}>
-          Workflow: <strong>DRAFT</strong> → <em>Submit for Approval</em> → <strong>PENDING APPROVAL</strong> → <em>Officer Review</em> → <strong>PUBLISHED / REJECTED</strong>
-        </p>
+        
 
         <Link to={ROUTES.COMPANY_DRIVE_CREATE} className="gv-btn gv-btn--primary gv-btn--sm">
           + Create New Placement Drive
@@ -463,7 +461,7 @@ export default function CompanyDrives() {
 
       {error && (
         <div style={{ backgroundColor: '#FFEBEE', border: '1px solid #EF5350', color: '#C62828', padding: '12px', borderRadius: '4px', marginBottom: '20px' }}>
-          ⚠️ {error}
+           {error}
         </div>
       )}
 
@@ -493,7 +491,7 @@ export default function CompanyDrives() {
                       <tr key={d.id}>
                         <td>
                           <strong style={{ color: 'var(--gv-primary-brown)', fontSize: '0.92rem' }}>{d.jobTitle}</strong>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--gv-text-subtle)' }}>📍 {d.location || 'Ahmedabad'}</div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--gv-text-subtle)' }}> {d.location || 'Ahmedabad'}</div>
                           {d.status === 'REJECTED' && d.rejectionReason && (
                             <div
                               style={{
@@ -548,7 +546,7 @@ export default function CompanyDrives() {
                               }}
                               title="View students ranked by skill & eligibility match for this drive"
                             >
-                              Candidates 🎯
+                              Candidates 
                             </Link>
 
                             {(d.status === 'DRAFT' || d.status === 'REJECTED') && (
@@ -557,7 +555,7 @@ export default function CompanyDrives() {
                                 variant="outline"
                                 onClick={() => openEditModal(d)}
                               >
-                                Edit ✏️
+                                Edit 
                               </Button>
                             )}
 
@@ -573,7 +571,7 @@ export default function CompanyDrives() {
                                   message: 'Are you sure you want to submit this placement drive for review by the Gujarat Vidyapith Placement Office?'
                                 })}
                               >
-                                Submit →
+                                Submit 
                               </Button>
                             )}
 
@@ -589,7 +587,7 @@ export default function CompanyDrives() {
                                   message: 'Have you addressed the rejection remarks? Submitting will queue the drive for re-evaluation.'
                                 })}
                               >
-                                Resubmit ⟳
+                                Resubmit 
                               </Button>
                             )}
 
@@ -636,7 +634,7 @@ export default function CompanyDrives() {
                                   message: 'Are you sure you want to delete this placement drive? This action cannot be undone.'
                                 })}
                               >
-                                🗑️ Delete
+                                 Delete
                               </button>
                             )}
                           </div>
@@ -669,7 +667,7 @@ export default function CompanyDrives() {
                     disabled={page === 0}
                     onClick={() => setPage((p) => Math.max(0, p - 1))}
                   >
-                    ← Previous
+                    Previous
                   </Button>
                   <Button
                     size="sm"
@@ -677,7 +675,7 @@ export default function CompanyDrives() {
                     disabled={page >= totalPages - 1}
                     onClick={() => setPage((p) => p + 1)}
                   >
-                    Next →
+                    Next 
                   </Button>
                 </div>
               </div>

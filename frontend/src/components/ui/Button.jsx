@@ -27,7 +27,6 @@ export default function Button({
     >
       {loading ? (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-          <span style={{ animation: 'spin 1s linear infinite', display: 'inline-block' }}>⏳</span>
           <span>Processing...</span>
         </span>
       ) : (

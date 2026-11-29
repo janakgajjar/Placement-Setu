@@ -48,6 +48,7 @@ export default function DashboardLayout({ title, breadcrumbs = [], children }) {
     return [
       { label: 'Placement Officer Desk', to: ROUTES.OFFICER_DASHBOARD },
       { label: 'Pending Company Approvals', to: ROUTES.OFFICER_APPROVALS },
+      { label: 'Student Profile Approvals', to: ROUTES.OFFICER_STUDENTS },
       { label: 'Partner Recruiters Directory', to: ROUTES.OFFICER_COMPANIES },
       { label: 'Placement Drives Explorer', to: ROUTES.DRIVES_EXPLORER },
     ];
@@ -132,7 +133,7 @@ export default function DashboardLayout({ title, breadcrumbs = [], children }) {
             ))}
             <li className="gv-portal__nav-item" style={{ marginTop: 'auto', borderTop: '1px solid var(--gv-border)' }}>
               <Link to={ROUTES.HOME} onClick={() => setSidebarOpen(false)}>
-                <span>🌐</span>
+              
                 <span>Public University Website</span>
               </Link>
             </li>

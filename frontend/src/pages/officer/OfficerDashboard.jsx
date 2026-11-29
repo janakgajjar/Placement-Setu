@@ -83,22 +83,22 @@ export default function OfficerDashboard() {
           </div>
         ) : (
           <div style={{ padding: '24px', textAlign: 'center', color: 'var(--gv-text-subtle)' }}>
-            ✓ All corporate registrations have been reviewed. No pending approvals at this time.
+             All corporate registrations have been reviewed. No pending approvals at this time.
           </div>
         )}
 
         <div style={{ marginTop: '24px', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
           <Link to={ROUTES.OFFICER_APPROVALS} className="gv-btn gv-btn--primary gv-btn--sm">
-            Open Approvals Desk →
+            Open Approvals Desk 
           </Link>
           <Link to={ROUTES.OFFICER_STUDENTS} className="gv-btn gv-btn--sage gv-btn--sm">
-            Student KYC Verification 🎓
+            Student KYC Verification 
           </Link>
           <Link to={ROUTES.OFFICER_COMPANIES} className="gv-btn gv-btn--secondary gv-btn--sm">
             View All Corporate Partners
           </Link>
           <Link to={ROUTES.ADMIN_AUDIT_LOGS} className="gv-btn gv-btn--outline gv-btn--sm">
-            System Audit Trail 📋
+            System Audit Trail 
           </Link>
         </div>
       </Card>
