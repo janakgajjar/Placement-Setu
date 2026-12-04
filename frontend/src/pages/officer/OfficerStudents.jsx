@@ -194,6 +194,12 @@ export default function OfficerStudents() {
               <div><strong>CGPA:</strong> {selectedStudent.cgpa ?? 'N/A'}</div>
               <div><strong>Active Backlogs:</strong> {selectedStudent.backlogs ?? 0}</div>
               <div><strong>Gender:</strong> {selectedStudent.gender}</div>
+              <div>
+                <strong>Date of Birth:</strong>{' '}
+                {selectedStudent.dateOfBirth
+                  ? `${selectedStudent.dateOfBirth} (Age: ${Math.floor((Date.now() - new Date(selectedStudent.dateOfBirth).getTime()) / (365.25 * 24 * 60 * 60 * 1000))} yrs)`
+                  : 'N/A'}
+              </div>
               {selectedStudent.githubUrl && (
                 <div style={{ gridColumn: '1 / -1' }}>
                   <strong>GitHub:</strong> <a href={selectedStudent.githubUrl} target="_blank" rel="noopener noreferrer">{selectedStudent.githubUrl}</a>

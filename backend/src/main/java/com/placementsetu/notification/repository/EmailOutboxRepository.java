@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -18,4 +19,8 @@ public interface EmailOutboxRepository extends JpaRepository<EmailOutbox, UUID> 
     List<EmailOutbox> findDueRecords(@Param("status") String status, @Param("cutoffTime") LocalDateTime cutoffTime, Pageable pageable);
 
     boolean existsByRecipientEmailAndIdempotencyKey(String recipientEmail, String idempotencyKey);
+
+    List<EmailOutbox> findByShortlistIdOrderByCreatedAtAsc(UUID shortlistId);
+
+    List<EmailOutbox> findByShortlistIdAndStatusIn(UUID shortlistId, Collection<String> statuses);
 }

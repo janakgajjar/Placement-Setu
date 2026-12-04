@@ -93,8 +93,22 @@ public class PlacementPolicyService {
 
         // 5. Course & Graduation Year Check
         if (drive.getRequiredCourse() != null && !drive.getRequiredCourse().isBlank()) {
-            if (student.getCourse() == null || !drive.getRequiredCourse().trim().equalsIgnoreCase(student.getCourse().trim())) {
-                violations.add("Course Eligibility: This drive is exclusively open to " + drive.getRequiredCourse() + " students.");
+            String reqCourse = drive.getRequiredCourse().trim();
+            boolean isOpenToAll = reqCourse.equalsIgnoreCase("All Departments")
+                    || reqCourse.equalsIgnoreCase("All Courses")
+                    || reqCourse.equalsIgnoreCase("All")
+                    || reqCourse.equalsIgnoreCase("Open to All")
+                    || reqCourse.equalsIgnoreCase("Any");
+
+            if (!isOpenToAll) {
+                String studentCourse = student.getCourse() != null ? student.getCourse().trim() : "";
+                boolean exactMatch = !studentCourse.isEmpty() && reqCourse.equalsIgnoreCase(studentCourse);
+                boolean abbrMatch = !studentCourse.isEmpty()
+                        && (reqCourse.toLowerCase().contains("(" + studentCourse.toLowerCase() + ")")
+                            || studentCourse.toLowerCase().contains("(" + reqCourse.toLowerCase() + ")"));
+                if (!exactMatch && !abbrMatch) {
+                    violations.add("Course Eligibility: This drive is exclusively open to " + drive.getRequiredCourse() + " students.");
+                }
             }
         }
 

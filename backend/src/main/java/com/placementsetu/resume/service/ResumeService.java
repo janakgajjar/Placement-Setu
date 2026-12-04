@@ -61,6 +61,39 @@ public class ResumeService {
     private final StudentProfileService studentProfileService;
     private final com.placementsetu.notification.service.NotificationService notificationService;
     private final CertificationRepository certificationRepository;
+    private final com.placementsetu.application.repository.ApplicationRepository applicationRepository;
+    private final com.placementsetu.placement.repository.PlacementDriveRepository placementDriveRepository;
+    private final com.placementsetu.company.repository.CompanyRepository companyRepository;
+
+    @Transactional(readOnly = true)
+    public ResumeDownloadPayload loadResumeForApplication(UUID requesterUserId, UUID applicationId) {
+        com.placementsetu.user.entity.User requester = userRepository.findById(requesterUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        com.placementsetu.application.entity.Application application = applicationRepository.findById(applicationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Application not found"));
+
+        if (requester.getRole() == com.placementsetu.common.enums.UserRole.COMPANY) {
+            com.placementsetu.company.entity.Company company = companyRepository.findByUserId(requesterUserId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Company profile not found"));
+            com.placementsetu.placement.entity.PlacementDrive drive = placementDriveRepository.findById(application.getPlacementDriveId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Placement drive not found"));
+            if (!drive.getCompanyId().equals(company.getId()) && !drive.getCompanyId().equals(company.getUserId())) {
+                throw new org.springframework.security.access.AccessDeniedException("You do not have permission to access resumes for this drive.");
+            }
+        } else if (requester.getRole() != com.placementsetu.common.enums.UserRole.PLACEMENT_OFFICER
+                && requester.getRole() != com.placementsetu.common.enums.UserRole.ADMIN) {
+            throw new org.springframework.security.access.AccessDeniedException("Access denied.");
+        }
+
+        Resume resume = resumeRepository.findByStudentProfileId(application.getStudentProfileId())
+                .orElseThrow(() -> new ResourceNotFoundException("No resume uploaded by this candidate."));
+
+        org.springframework.core.io.Resource resource = resumeStorageService.loadAsResource(resume.getStorageKey());
+        return new ResumeDownloadPayload(resource, resume.getFileName(), resume.getFileType());
+    }
+
+    public record ResumeDownloadPayload(org.springframework.core.io.Resource resource, String fileName, String contentType) {}
 
     @Transactional
     public ResumeResponseDto uploadAndParse(UUID userId, MultipartFile file) throws Exception {

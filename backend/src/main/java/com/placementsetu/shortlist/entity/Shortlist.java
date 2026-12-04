@@ -8,16 +8,18 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.GenericGenerator;
-import org.hibernate.annotations.JdbcType;
-import org.hibernate.dialect.PostgreSQLEnumJdbcType;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-/** Foundation entity for Section 21 items 19-20 (shortlisting, officer review). Not yet exposed via API. */
+/**
+ * Represents a single company shortlist submission for a placement drive,
+ * including interview schedule details, officer review state, and email trigger audit.
+ */
 @Getter
 @Setter
 @Builder
@@ -38,13 +40,42 @@ public class Shortlist {
     private UUID placementDriveId;
 
     @Enumerated(EnumType.STRING)
-    @JdbcType(PostgreSQLEnumJdbcType.class)
-    @Column(name = "status", nullable = false, columnDefinition = "shortlist_status")
+    @Column(name = "status", nullable = false, length = 30)
     @Builder.Default
     private ShortlistStatus status = ShortlistStatus.DRAFT;
 
+    @Column(name = "interview_date")
+    private LocalDate interviewDate;
+
+    @Column(name = "interview_time", length = 50)
+    private String interviewTime;
+
+    @Column(name = "interview_venue", length = 255)
+    private String interviewVenue;
+
+    @Column(name = "interview_instructions", columnDefinition = "TEXT")
+    private String interviewInstructions;
+
     @Column(name = "submitted_at")
     private LocalDateTime submittedAt;
+
+    @Column(name = "submitted_by")
+    private UUID submittedBy;
+
+    @Column(name = "reviewed_by")
+    private UUID reviewedBy;
+
+    @Column(name = "reviewed_at")
+    private LocalDateTime reviewedAt;
+
+    @Column(name = "review_remarks", columnDefinition = "TEXT")
+    private String reviewRemarks;
+
+    @Column(name = "email_triggered_by")
+    private UUID emailTriggeredBy;
+
+    @Column(name = "email_triggered_at")
+    private LocalDateTime emailTriggeredAt;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     @CreatedDate

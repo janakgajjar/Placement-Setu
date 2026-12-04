@@ -100,6 +100,7 @@ public class StudentProfileServiceImpl implements StudentProfileService {
         if (request.getFullName() != null) profile.setFullName(request.getFullName());
         if (request.getPhone() != null) profile.setPhone(request.getPhone());
         if (request.getGender() != null) profile.setGender(request.getGender());
+        if (request.getDateOfBirth() != null) profile.setDateOfBirth(request.getDateOfBirth());
         if (request.getCourse() != null) profile.setCourse(request.getCourse());
         if (request.getInstitution() != null) profile.setInstitution(request.getInstitution());
         if (request.getGraduationYear() != null) profile.setGraduationYear(request.getGraduationYear());
@@ -273,6 +274,7 @@ public class StudentProfileServiceImpl implements StudentProfileService {
                 .email(email)
                 .phone(profile.getPhone())
                 .gender(profile.getGender())
+                .dateOfBirth(profile.getDateOfBirth())
                 .course(profile.getCourse())
                 .institution(profile.getInstitution())
                 .graduationYear(profile.getGraduationYear())

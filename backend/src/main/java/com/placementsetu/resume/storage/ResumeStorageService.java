@@ -63,6 +63,17 @@ public class ResumeStorageService {
         return storageKey;
     }
 
+    public org.springframework.core.io.Resource loadAsResource(String storageKey) {
+        if (storageKey == null || storageKey.isBlank()) {
+            throw new IllegalArgumentException("Storage key is missing.");
+        }
+        Path target = baseDir.resolve(storageKey).normalize();
+        if (!target.startsWith(baseDir) || !Files.exists(target) || !Files.isReadable(target)) {
+            throw new com.placementsetu.exception.ResourceNotFoundException("Resume file not found on storage.");
+        }
+        return new org.springframework.core.io.PathResource(target);
+    }
+
     public void delete(String storageKey) {
         try {
             Files.deleteIfExists(baseDir.resolve(storageKey));

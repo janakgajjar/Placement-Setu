@@ -74,6 +74,25 @@ export default function StudentApplications() {
 
   useEffect(() => {
     fetchApplicationsData();
+
+    const handleFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        fetchApplicationsData();
+      }
+    };
+    window.addEventListener('focus', handleFocusOrVisible);
+    document.addEventListener('visibilitychange', handleFocusOrVisible);
+    const intervalId = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        fetchApplicationsData();
+      }
+    }, 15000);
+
+    return () => {
+      window.removeEventListener('focus', handleFocusOrVisible);
+      document.removeEventListener('visibilitychange', handleFocusOrVisible);
+      clearInterval(intervalId);
+    };
   }, []);
 
   const handleConfirmWithdraw = async () => {
@@ -328,6 +347,41 @@ export default function StudentApplications() {
                     )}
                   </div>
                 </div>
+
+                {/* Interview Details Card (Displayed ONLY when INTERVIEW_SCHEDULED) */}
+                {app.status === 'INTERVIEW_SCHEDULED' && (app.interviewDate || app.interviewVenue) && (
+                  <div
+                    style={{
+                      marginBottom: '18px',
+                      padding: '16px 20px',
+                      backgroundColor: '#E0F7FA',
+                      border: '1.5px solid #80DEEA',
+                      borderLeft: '5px solid #00838F',
+                      borderRadius: '6px',
+                    }}
+                  >
+                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#006064', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                      📅 Interview Invitation Details (IST)
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px', fontSize: '0.86rem', color: '#1E293B' }}>
+                      <div>
+                        <strong>Date:</strong>{' '}
+                        {app.interviewDate ? new Date(`${app.interviewDate}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : 'TBA'}
+                      </div>
+                      <div>
+                        <strong>Time:</strong> {app.interviewTime ? `${app.interviewTime} IST` : 'TBA'}
+                      </div>
+                      <div>
+                        <strong>Venue:</strong> {app.interviewVenue || 'Gujarat Vidyapith Placement Cell'}
+                      </div>
+                    </div>
+                    {app.interviewInstructions && (
+                      <div style={{ marginTop: '10px', paddingTop: '8px', borderTop: '1px solid #B2EBF2', fontSize: '0.84rem', color: '#334155' }}>
+                        <strong>Instructions:</strong> {app.interviewInstructions}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Interactive Visual Pipeline Progress Stepper */}
                 <div style={{ margin: '24px 0 20px', padding: '16px 20px', backgroundColor: '#FAF6F5', borderRadius: '6px', border: '1px solid var(--gv-border)' }}>

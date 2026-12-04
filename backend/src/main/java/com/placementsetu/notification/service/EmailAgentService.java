@@ -35,6 +35,22 @@ public class EmailAgentService {
             String bodyText,
             String bodyHtml,
             String idempotencyKey) {
+        enqueueShortlistEmail(recipientEmail, recipientUserId, subject, bodyText, bodyHtml, null, null, idempotencyKey);
+    }
+
+    /**
+     * Enqueues a shortlist-correlated email into the outbox within the caller's active database transaction.
+     */
+    @Transactional(propagation = Propagation.REQUIRED)
+    public void enqueueShortlistEmail(
+            String recipientEmail,
+            UUID recipientUserId,
+            String subject,
+            String bodyText,
+            String bodyHtml,
+            UUID shortlistId,
+            UUID applicationId,
+            String idempotencyKey) {
 
         if (recipientEmail == null || recipientEmail.isBlank()) {
             log.warn("Cannot enqueue email: recipient email address is null or empty");
@@ -58,6 +74,8 @@ public class EmailAgentService {
                 .attempts(0)
                 .maxAttempts(3)
                 .nextRetryAt(LocalDateTime.now())
+                .shortlistId(shortlistId)
+                .applicationId(applicationId)
                 .idempotencyKey(idempotencyKey)
                 .build();
 

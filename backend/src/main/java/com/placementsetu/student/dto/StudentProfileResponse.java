@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -23,6 +24,7 @@ public class StudentProfileResponse {
     private String email;
     private String phone;
     private String gender;
+    private LocalDate dateOfBirth;
     private String course;
     private String institution;
     private Short graduationYear;
