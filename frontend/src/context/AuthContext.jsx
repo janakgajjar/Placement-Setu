@@ -105,6 +105,43 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  const completeOAuth2Login = useCallback(async ({ accessToken: newAccessToken, refreshToken: newRefreshToken }) => {
+    setError(null);
+    try {
+      clearAuthSession();
+      setAuthSession({
+        accessToken: newAccessToken,
+        refreshToken: newRefreshToken,
+      });
+      const response = await api.user.getMe();
+      const me = response?.data;
+      if (!me?.role) {
+        throw new Error('Unable to load authenticated user profile.');
+      }
+      const authenticatedUser = {
+        id: me.id,
+        email: me.email,
+        role: me.role,
+        accountStatus: me.accountStatus,
+        mustChangePassword: false,
+      };
+      setAuthSession({
+        accessToken: newAccessToken,
+        refreshToken: newRefreshToken,
+        user: authenticatedUser,
+      });
+      setUser(authenticatedUser);
+      setAccessToken(newAccessToken);
+      return authenticatedUser;
+    } catch (err) {
+      clearAuthSession();
+      setUser(null);
+      setAccessToken(null);
+      setError(err.message);
+      throw err;
+    }
+  }, []);
+
   const registerStudent = useCallback(async (data) => {
     setError(null);
     try {
@@ -169,6 +206,7 @@ export function AuthProvider({ children }) {
     isLoading,
     error,
     login,
+    completeOAuth2Login,
     registerStudent,
     changePassword,
     logout,

@@ -1,5 +1,6 @@
 package com.placementsetu.user.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.placementsetu.common.ApiResponse;
 import com.placementsetu.exception.ResourceNotFoundException;
 import com.placementsetu.security.CustomUserDetails;
@@ -23,6 +24,7 @@ public class UserController {
 
     private final UserRepository userRepository;
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/me")
     public ApiResponse<UserSummaryResponse> me(@AuthenticationPrincipal CustomUserDetails principal) {
         User user = userRepository.findById(principal.getId())
