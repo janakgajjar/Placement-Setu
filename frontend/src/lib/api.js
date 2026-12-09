@@ -232,6 +232,7 @@ export const api = {
   // Student Profile
   student: {
     getDashboard: () => request('/students/me'),
+    getDrives: (params = '') => request(`/students/me/drives${params}`),
     getProfile: () => request('/students/me/profile'),
     updateProfile: (data) =>
       request('/students/me', {
@@ -282,6 +283,31 @@ export const api = {
       });
     },
     getMetadata: () => request('/resumes/me'),
+    downloadForApplication: async (applicationId, fileNameFallback = 'resume.pdf') => {
+      const token = getAccessToken();
+      const res = await fetch(`${BASE_URL}/resumes/application/${applicationId}/download`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) {
+        let message = 'Failed to download resume';
+        try {
+          const errJson = await res.json();
+          if (errJson?.message) message = errJson.message;
+        } catch {}
+        throw new Error(message);
+      }
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      const disposition = res.headers.get('content-disposition');
+      const match = disposition && disposition.match(/filename="?([^"]+)"?/i);
+      link.download = match ? match[1] : fileNameFallback;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    },
   },
 
   // Applications Tracking Pipeline
@@ -339,11 +365,42 @@ export const api = {
       }),
     searchCandidates: (params = '') => request(`/companies/me/candidates${params}`),
     getDriveCandidates: (driveId, params = '') => request(`/companies/me/drives/${driveId}/candidates${params}`),
+    shortlist: {
+      list: (status = '') => request(`/companies/me/shortlists${status ? `?status=${encodeURIComponent(status)}` : ''}`),
+      get: (driveId) => request(`/companies/me/drives/${driveId}/shortlist`),
+      addItem: (driveId, applicationId) =>
+        request(`/companies/me/drives/${driveId}/shortlist/items`, {
+          method: 'POST',
+          body: JSON.stringify({ applicationId }),
+        }),
+      removeItem: (driveId, applicationId) =>
+        request(`/companies/me/drives/${driveId}/shortlist/items/${applicationId}`, {
+          method: 'DELETE',
+        }),
+      submit: (driveId, data) =>
+        request(`/companies/me/drives/${driveId}/shortlist/submit`, {
+          method: 'POST',
+          body: JSON.stringify(data),
+        }),
+    },
   },
 
   // Placement Officer & Admin
   officer: {
+    getAnalytics: (params = '') => request(`/placement-officers/analytics${params}`),
+    exportAnalyticsExcel: async (params = '') => {
+      const token = getAccessToken();
+      const response = await fetch(`${BASE_URL}/placement-officers/analytics/export${params}`, {
+        method: 'GET',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!response.ok) {
+        throw new Error(`Excel export failed (${response.status})`);
+      }
+      return response.blob();
+    },
     getDrives: (params = '') => request(`/placement-officers/drives${params}`),
+    getDriveDetails: (driveId) => request(`/placement-officers/drives/${driveId}`),
     approveDrive: (driveId, remarks = 'Approved and published by Placement Officer') =>
       request(`/placement-officers/drives/${driveId}/approve`, {
         method: 'POST',
@@ -406,6 +463,45 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ remarks }),
       }),
+    unlockStudentAccount: (profileId) =>
+      request(`/placement-officers/students/${profileId}/unlock`, {
+        method: 'POST',
+      }),
+    fetchStudentResumeBlob: async (profileId) => {
+      const token = getAccessToken();
+      const response = await fetch(`${BASE_URL}/placement-officers/students/${profileId}/resume`, {
+        method: 'GET',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!response.ok) {
+        const json = await response.json().catch(() => ({}));
+        throw new Error(json.message || `Failed to load resume (${response.status})`);
+      }
+      const blob = await response.blob();
+      return { blob, contentType: response.headers.get('Content-Type') || blob.type };
+    },
+    shortlists: {
+      list: (status = '') => request(`/placement-officers/shortlists${status ? `?status=${encodeURIComponent(status)}` : ''}`),
+      get: (shortlistId) => request(`/placement-officers/shortlists/${shortlistId}`),
+      markUnderReview: (shortlistId) =>
+        request(`/placement-officers/shortlists/${shortlistId}/under-review`, { method: 'POST' }),
+      requestRevision: (shortlistId, remarks) =>
+        request(`/placement-officers/shortlists/${shortlistId}/request-revision`, {
+          method: 'POST',
+          body: JSON.stringify({ remarks }),
+        }),
+      reject: (shortlistId, remarks) =>
+        request(`/placement-officers/shortlists/${shortlistId}/reject`, {
+          method: 'POST',
+          body: JSON.stringify({ remarks }),
+        }),
+      sendInvitations: (shortlistId) =>
+        request(`/placement-officers/shortlists/${shortlistId}/send-invitations`, { method: 'POST' }),
+      getEmailStatus: (shortlistId) =>
+        request(`/placement-officers/shortlists/${shortlistId}/email-status`),
+      retryFailedEmails: (shortlistId) =>
+        request(`/placement-officers/shortlists/${shortlistId}/retry-failed-emails`, { method: 'POST' }),
+    },
   },
 
   // Admin Audit Logs

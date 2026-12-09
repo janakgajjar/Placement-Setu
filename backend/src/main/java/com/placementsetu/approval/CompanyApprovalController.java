@@ -78,13 +78,16 @@ public class CompanyApprovalController {
     private CompanyProfileResponse toResponse(Company company, User user) {
         return CompanyProfileResponse.builder()
                 .id(company.getId())
+                .userId(company.getUserId())
                 .companyName(company.getCompanyName())
+                .contactPerson(company.getContactPerson())
                 .email(user == null ? null : user.getEmail())
                 .gstin(company.getGstin())
                 .phone(company.getPhone())
                 .website(company.getWebsite())
                 .address(company.getAddress())
                 .accountStatus(user == null ? null : user.getAccountStatus())
+                .createdAt(company.getCreatedAt())
                 .build();
     }
 }

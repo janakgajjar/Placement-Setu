@@ -1,5 +1,6 @@
 package com.placementsetu.officer.service.impl;
 
+import com.placementsetu.application.repository.ApplicationRepository;
 import com.placementsetu.audit.service.AuditService;
 import com.placementsetu.common.enums.DriveStatus;
 import com.placementsetu.company.entity.Company;
@@ -36,6 +37,7 @@ public class OfficerDriveServiceImpl implements OfficerDriveService {
     private final CompanyRepository companyRepository;
     private final NotificationService notificationService;
     private final AuditService auditService;
+    private final ApplicationRepository applicationRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -152,11 +154,16 @@ public class OfficerDriveServiceImpl implements OfficerDriveService {
                 .filter(Objects::nonNull)
                 .toList();
 
+        long applicantCount = applicationRepository != null
+                ? applicationRepository.countByPlacementDriveId(drive.getId())
+                : 0L;
+
         return DriveResponse.builder()
                 .id(drive.getId())
                 .companyId(drive.getCompanyId())
                 .companyName(company != null ? company.getCompanyName() : null)
                 .companyWebsite(company != null ? company.getWebsite() : null)
+                .applicantCount(applicantCount)
                 .jobTitle(drive.getJobTitle())
                 .description(drive.getDescription())
                 .location(drive.getLocation())

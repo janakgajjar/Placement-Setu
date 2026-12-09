@@ -15,6 +15,7 @@ import PartnerCompanies from './pages/PartnerCompanies';
 import PoliciesBylaws from './pages/PoliciesBylaws';
 import Contact from './pages/Contact';
 import LoginPage from './pages/LoginPage';
+import OAuth2CallbackPage from './pages/OAuth2CallbackPage';
 import RegisterStudentPage from './pages/RegisterStudentPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import Unauthorized from './pages/Unauthorized';
@@ -32,12 +33,15 @@ import CompanyDrives from './pages/company/CompanyDrives';
 import CreateDrive from './pages/company/CreateDrive';
 import CompanyProfile from './pages/company/CompanyProfile';
 import CandidateSearch from './pages/company/CandidateSearch';
+import DriveShortlist from './pages/company/DriveShortlist';
 
 // Officer / Admin Portal Pages
 import OfficerDashboard from './pages/officer/OfficerDashboard';
+import OfficerAnalytics from './pages/officer/OfficerAnalytics';
 import CompanyApprovals from './pages/officer/CompanyApprovals';
 import OfficerCompanies from './pages/officer/OfficerCompanies';
 import OfficerStudents from './pages/officer/OfficerStudents';
+import OfficerShortlists from './pages/officer/OfficerShortlists';
 import AdminAuditLogs from './pages/officer/AdminAuditLogs';
 
 /**
@@ -89,6 +93,7 @@ function AppContent() {
           <Route path={ROUTES.POLICIES} element={<PoliciesBylaws />} />
           <Route path={ROUTES.CONTACT} element={<Contact />} />
           <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+          <Route path={ROUTES.OAUTH2_CALLBACK} element={<OAuth2CallbackPage />} />
           <Route path={ROUTES.REGISTER_STUDENT} element={<RegisterStudentPage />} />
           <Route path={ROUTES.RESET_PASSWORD} element={<ResetPasswordPage />} />
           <Route path={ROUTES.UNAUTHORIZED} element={<Unauthorized />} />
@@ -172,6 +177,14 @@ function AppContent() {
           }
         />
         <Route
+          path={ROUTES.COMPANY_DRIVE_SHORTLIST}
+          element={
+            <ProtectedRoute allowedRoles={['COMPANY']}>
+              <DriveShortlist />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path={ROUTES.COMPANY_PROFILE}
           element={
             <ProtectedRoute allowedRoles={['COMPANY']}>
@@ -186,6 +199,14 @@ function AppContent() {
           element={
             <ProtectedRoute allowedRoles={['PLACEMENT_OFFICER', 'ADMIN']}>
               <OfficerDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={ROUTES.OFFICER_ANALYTICS}
+          element={
+            <ProtectedRoute allowedRoles={['PLACEMENT_OFFICER', 'ADMIN']}>
+              <OfficerAnalytics />
             </ProtectedRoute>
           }
         />
@@ -210,6 +231,14 @@ function AppContent() {
           element={
             <ProtectedRoute allowedRoles={['PLACEMENT_OFFICER', 'ADMIN']}>
               <OfficerStudents />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={ROUTES.OFFICER_SHORTLISTS}
+          element={
+            <ProtectedRoute allowedRoles={['PLACEMENT_OFFICER', 'ADMIN']}>
+              <OfficerShortlists />
             </ProtectedRoute>
           }
         />
