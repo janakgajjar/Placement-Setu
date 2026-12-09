@@ -64,6 +64,15 @@ public class User {
     @Column(name = "lockout_until")
     private LocalDateTime lockoutUntil;
 
+    @Column(name = "locked_at")
+    private LocalDateTime lockedAt;
+
+    @Column(name = "unlocked_by")
+    private UUID unlockedBy;
+
+    @Column(name = "unlocked_at")
+    private LocalDateTime unlockedAt;
+
     @Column(name = "email_verified", nullable = false)
     @Builder.Default
     private boolean emailVerified = true;
@@ -81,7 +90,11 @@ public class User {
     }
 
     public boolean isLockedOut() {
-        return lockoutUntil != null && lockoutUntil.isAfter(LocalDateTime.now());
+        return isLockedOut(LocalDateTime.now());
+    }
+
+    public boolean isLockedOut(LocalDateTime now) {
+        return lockoutUntil != null && lockoutUntil.isAfter(now);
     }
 
     public void incrementFailedAttempts() {
@@ -91,5 +104,12 @@ public class User {
     public void resetLockout() {
         this.failedAttemptCount = 0;
         this.lockoutUntil = null;
+        this.lockedAt = null;
+    }
+
+    public void unlockByOfficer(UUID officerUserId, LocalDateTime now) {
+        resetLockout();
+        this.unlockedBy = officerUserId;
+        this.unlockedAt = now;
     }
 }

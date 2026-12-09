@@ -216,6 +216,17 @@ export default function LoginPage() {
 
   const isFormValid = email.trim().length > 0 && password.trim().length > 0 && !fieldErrors.email && !fieldErrors.password;
   const isSessionExpired = new URLSearchParams(location.search).get('sessionExpired') === 'true' || Boolean(location.state?.sessionExpired);
+  const oauth2Error = searchParams.get('error');
+  const oauth2ErrorMessage =
+    oauth2Error === 'oauth2_unregistered'
+      ? 'This Google email is not registered in PlacementSetu. Please register as a student or contact the Placement Officer.'
+      : oauth2Error === 'oauth2_inactive'
+      ? 'Your PlacementSetu account is currently inactive or pending approval.'
+      : oauth2Error === 'oauth2_unverified'
+      ? 'Your Google account email is not verified.'
+      : '';
+  const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:8080/api/v1';
+  const backendOrigin = apiBase.replace(/\/api\/v1\/?$/, '');
 
   return (
     <AuthLayout
@@ -275,7 +286,7 @@ export default function LoginPage() {
       )}
 
       {/* Top Banner Alert for Server / Lockout / Rate-limit errors */}
-      {serverError && (
+      {(serverError || oauth2ErrorMessage) && (
         <div
           className="gv-alert gv-alert--error"
           role="alert"
@@ -296,9 +307,9 @@ export default function LoginPage() {
           <span style={{ fontSize: '1.1rem' }}>⚠️</span>
           <div>
             <div style={{ fontWeight: 700, marginBottom: '2px' }}>
-              {serverError.toLowerCase().includes('locked') ? 'Account Locked' : 'Authentication Error'}
+              {(serverError || oauth2ErrorMessage).toLowerCase().includes('locked') ? 'Account Locked' : 'Authentication Error'}
             </div>
-            <div>{serverError}</div>
+            <div>{serverError || oauth2ErrorMessage}</div>
           </div>
         </div>
       )}
@@ -366,6 +377,23 @@ export default function LoginPage() {
           >
             Sign In to Portal
           </Button>
+        </div>
+
+        <div style={{ marginTop: '12px' }}>
+          <a
+            href={`${backendOrigin}/oauth2/authorization/google`}
+            className="gv-btn gv-btn--outline"
+            style={{
+              width: '100%',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              textDecoration: 'none',
+            }}
+          >
+            Continue with Google
+          </a>
         </div>
       </form>
 
