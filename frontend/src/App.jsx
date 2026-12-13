@@ -15,6 +15,7 @@ import PartnerCompanies from './pages/PartnerCompanies';
 import PoliciesBylaws from './pages/PoliciesBylaws';
 import Contact from './pages/Contact';
 import LoginPage from './pages/LoginPage';
+import OAuth2CallbackPage from './pages/OAuth2CallbackPage';
 import RegisterStudentPage from './pages/RegisterStudentPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import Unauthorized from './pages/Unauthorized';
@@ -92,6 +93,7 @@ function AppContent() {
           <Route path={ROUTES.POLICIES} element={<PoliciesBylaws />} />
           <Route path={ROUTES.CONTACT} element={<Contact />} />
           <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+          <Route path={ROUTES.OAUTH2_CALLBACK} element={<OAuth2CallbackPage />} />
           <Route path={ROUTES.REGISTER_STUDENT} element={<RegisterStudentPage />} />
           <Route path={ROUTES.RESET_PASSWORD} element={<ResetPasswordPage />} />
           <Route path={ROUTES.UNAUTHORIZED} element={<Unauthorized />} />

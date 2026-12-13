@@ -10,6 +10,7 @@ export const ROUTES = {
   POLICIES: '/policies',
   CONTACT: '/contact',
   LOGIN: '/login',
+  OAUTH2_CALLBACK: '/oauth2/callback',
   REGISTER_STUDENT: '/register/student',
   RESET_PASSWORD: '/reset-password',
   UNAUTHORIZED: '/unauthorized',
