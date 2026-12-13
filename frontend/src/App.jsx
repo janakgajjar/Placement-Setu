@@ -32,12 +32,14 @@ import CompanyDrives from './pages/company/CompanyDrives';
 import CreateDrive from './pages/company/CreateDrive';
 import CompanyProfile from './pages/company/CompanyProfile';
 import CandidateSearch from './pages/company/CandidateSearch';
+import DriveShortlist from './pages/company/DriveShortlist';
 
 // Officer / Admin Portal Pages
 import OfficerDashboard from './pages/officer/OfficerDashboard';
 import CompanyApprovals from './pages/officer/CompanyApprovals';
 import OfficerCompanies from './pages/officer/OfficerCompanies';
 import OfficerStudents from './pages/officer/OfficerStudents';
+import OfficerShortlists from './pages/officer/OfficerShortlists';
 import AdminAuditLogs from './pages/officer/AdminAuditLogs';
 
 /**
@@ -172,6 +174,14 @@ function AppContent() {
           }
         />
         <Route
+          path={ROUTES.COMPANY_DRIVE_SHORTLIST}
+          element={
+            <ProtectedRoute allowedRoles={['COMPANY']}>
+              <DriveShortlist />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path={ROUTES.COMPANY_PROFILE}
           element={
             <ProtectedRoute allowedRoles={['COMPANY']}>
@@ -210,6 +220,14 @@ function AppContent() {
           element={
             <ProtectedRoute allowedRoles={['PLACEMENT_OFFICER', 'ADMIN']}>
               <OfficerStudents />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={ROUTES.OFFICER_SHORTLISTS}
+          element={
+            <ProtectedRoute allowedRoles={['PLACEMENT_OFFICER', 'ADMIN']}>
+              <OfficerShortlists />
             </ProtectedRoute>
           }
         />

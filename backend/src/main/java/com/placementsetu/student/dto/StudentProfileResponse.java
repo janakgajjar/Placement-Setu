@@ -8,12 +8,13 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
 @Getter
-@Builder
+@Builder(toBuilder = true)
 @NoArgsConstructor
 @AllArgsConstructor
 public class StudentProfileResponse {
@@ -23,6 +24,7 @@ public class StudentProfileResponse {
     private String email;
     private String phone;
     private String gender;
+    private LocalDate dateOfBirth;
     private String course;
     private String institution;
     private Short graduationYear;
@@ -44,4 +46,8 @@ public class StudentProfileResponse {
     private String resumeProcessingStatus;
     private List<String> missingFields;
     private int completionPercentage;
+    private boolean accountLocked;
+    private LocalDateTime lockedAt;
+    private LocalDateTime lockoutUntil;
+    private int failedAttemptCount;
 }

@@ -47,7 +47,9 @@ export default function DashboardLayout({ title, breadcrumbs = [], children }) {
     // PLACEMENT_OFFICER & ADMIN
     return [
       { label: 'Placement Officer Desk', to: ROUTES.OFFICER_DASHBOARD },
+      { label: 'Academic Analytics', to: ROUTES.OFFICER_ANALYTICS },
       { label: 'Pending Company Approvals', to: ROUTES.OFFICER_APPROVALS },
+      { label: 'Shortlist Submissions', to: ROUTES.OFFICER_SHORTLISTS },
       { label: 'Student Profile Approvals', to: ROUTES.OFFICER_STUDENTS },
       { label: 'Partner Recruiters Directory', to: ROUTES.OFFICER_COMPANIES },
       { label: 'Placement Drives Explorer', to: ROUTES.DRIVES_EXPLORER },

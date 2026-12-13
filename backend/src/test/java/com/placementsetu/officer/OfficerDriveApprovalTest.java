@@ -227,7 +227,10 @@ class OfficerDriveApprovalTest {
                 appRepo, historyRepo, studentRepo, driveRepository,
                 companyRepository, userRepo, notificationService,
                 profileValidationService, policyService, driveSkillRepository,
-                studentSkillRepo, skillRepository, auditService);
+                studentSkillRepo, skillRepository, auditService,
+                mock(com.placementsetu.shortlist.repository.ShortlistRepository.class),
+                mock(com.placementsetu.shortlist.repository.ShortlistItemRepository.class),
+                mock(com.placementsetu.resume.repository.ResumeRepository.class));
 
         when(studentRepo.findByUserId(studentUserId)).thenReturn(Optional.of(student));
         for (DriveStatus nonPublished : List.of(DriveStatus.DRAFT, DriveStatus.PENDING_APPROVAL, DriveStatus.REJECTED, DriveStatus.CLOSED)) {

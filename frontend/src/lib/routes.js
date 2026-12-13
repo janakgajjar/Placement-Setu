@@ -26,11 +26,13 @@ export const ROUTES = {
   COMPANY_PROFILE: '/company/profile',
   COMPANY_DRIVES: '/company/drives',
   COMPANY_DRIVE_CREATE: '/company/drives/new',
+  COMPANY_DRIVE_SHORTLIST: '/company/drives/:driveId/shortlist',
   COMPANY_CANDIDATE_SEARCH: '/company/candidates',
 
   // Placement Officer & Admin Portal
   OFFICER_DASHBOARD: '/officer/dashboard',
   OFFICER_APPROVALS: '/officer/approvals',
+  OFFICER_SHORTLISTS: '/officer/shortlists',
   OFFICER_COMPANIES: '/officer/companies',
   OFFICER_STUDENTS: '/officer/students',
   ADMIN_AUDIT_LOGS: '/admin/audit-logs',
