@@ -232,6 +232,7 @@ export const api = {
   // Student Profile
   student: {
     getDashboard: () => request('/students/me'),
+    getDrives: (params = '') => request(`/students/me/drives${params}`),
     getProfile: () => request('/students/me/profile'),
     updateProfile: (data) =>
       request('/students/me', {

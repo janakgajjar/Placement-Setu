@@ -5,6 +5,7 @@ import Header from '../components/layout/Header';
 import Footer from '../components/layout/Footer';
 import Badge from '../components/ui/Badge';
 import Modal from '../components/ui/Modal';
+import DriveInspectPreviewModal from '../components/officer/DriveInspectPreviewModal';
 import { useAuth } from '../context/AuthContext';
 import { ROUTES } from '../lib/routes';
 import api from '../lib/api';
@@ -19,6 +20,7 @@ export default function DrivesExplorer() {
   const [searchError, setSearchError] = useState(null);
   const [drives, setDrives] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(null);
 
   // Student Profile state for eligibility checks
   const [studentProfile, setStudentProfile] = useState(null);
@@ -41,94 +43,32 @@ export default function DrivesExplorer() {
   }, [isAuthenticated, user?.id, user?.role]);
 
   const [selectedDrive, setSelectedDrive] = useState(null);
+  const [inspectDrive, setInspectDrive] = useState(null);
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [nonStudentNotice, setNonStudentNotice] = useState(false);
   const [submittingApply, setSubmittingApply] = useState(false);
   const [applyError, setApplyError] = useState(null);
 
-  // Sample seed drives aligned with Gujarat Vidyapith departments if backend has no active drives yet
-  const fallbackDrives = [
-    {
-      id: 'd1',
-      jobTitle: 'Junior Software Engineer (Full Stack)',
-      companyName: 'Tata Consultancy Services (TCS)',
-      location: 'Gandhinagar / Ahmedabad',
-      driveType: 'FULL_TIME',
-      ctc: 450000,
-      stipend: null,
-      requiredCourse: 'MCA',
-      minimumCgpa: 6.5,
-      isDreamOffer: false,
-      status: 'PUBLISHED',
-      vacancies: 15,
-      skills: ['Java', 'Spring Boot', 'React', 'SQL'],
-    },
-    {
-      id: 'd2',
-      jobTitle: 'Graduate Technology Trainee (Paid Internship)',
-      companyName: 'Infosys Limited',
-      location: 'Ahmedabad (Gift City)',
-      driveType: 'PAID_INTERNSHIP',
-      ctc: null,
-      stipend: 18000,
-      requiredCourse: 'MCA',
-      minimumCgpa: 7.0,
-      isDreamOffer: false,
-      status: 'PUBLISHED',
-      vacancies: 8,
-      skills: ['Python', 'Cloud Computing', 'SQL'],
-    },
-    {
-      id: 'd3',
-      jobTitle: 'Associate Rural Development Officer',
-      companyName: 'Aga Khan Rural Support Programme (AKRSP)',
-      location: 'Patan / Mehsana',
-      driveType: 'FULL_TIME',
-      ctc: 380000,
-      stipend: null,
-      requiredCourse: 'Rural Management / MSW',
-      minimumCgpa: 6.0,
-      isDreamOffer: false,
-      status: 'PUBLISHED',
-      vacancies: 10,
-      skills: ['Field Research', 'Community Mobilization', 'Reporting'],
-    },
-    {
-      id: 'd4',
-      jobTitle: 'Senior Cloud Consultant (Dream Offer)',
-      companyName: 'Amazon Web Services (AWS)',
-      location: 'Ahmedabad / Remote',
-      driveType: 'FULL_TIME',
-      ctc: 950000,
-      stipend: null,
-      requiredCourse: 'MCA',
-      minimumCgpa: 8.0,
-      isDreamOffer: true,
-      status: 'PUBLISHED',
-      vacancies: 4,
-      skills: ['AWS', 'Docker', 'Linux', 'Distributed Systems'],
-    },
-  ];
-
   useEffect(() => {
     async function loadDrives() {
       try {
         setLoading(true);
-        const res = await api.public.getDrives('?page=0&size=50').catch(() => null);
-        if (res?.data?.content && res.data.content.length > 0) {
-          setDrives(res.data.content);
-        } else {
-          setDrives(fallbackDrives);
-        }
-      } catch {
-        setDrives(fallbackDrives);
+        setLoadError(null);
+        const res = isAuthenticated && user?.role === 'STUDENT'
+          ? await api.student.getDrives('?page=0&size=50')
+          : await api.public.getDrives('?page=0&size=50');
+        const content = res?.data?.content;
+        setDrives(Array.isArray(content) ? content : []);
+      } catch (err) {
+        setDrives([]);
+        setLoadError(err?.message || 'Unable to load placement drives right now.');
       } finally {
         setLoading(false);
       }
     }
     loadDrives();
-  }, []);
+  }, [isAuthenticated, user?.role]);
 
   // Fetch student profile if authenticated as student
   useEffect(() => {
@@ -169,9 +109,7 @@ export default function DrivesExplorer() {
     setApplyError(null);
 
     try {
-      if (selectedDrive.id && !String(selectedDrive.id).startsWith('d-')) {
-        await api.application.apply(selectedDrive.id);
-      }
+      await api.application.apply(selectedDrive.id);
       if (user?.role === 'STUDENT' && user?.id) {
         const updated = [...new Set([...appliedDriveIds, selectedDrive.id])];
         setAppliedDriveIds(updated);
@@ -240,6 +178,11 @@ export default function DrivesExplorer() {
 
   return (
     <div>
+      <DriveInspectPreviewModal
+        drive={inspectDrive}
+        onClose={() => setInspectDrive(null)}
+      />
+
       {/* Non-student Role Modal */}
       <Modal
         isOpen={nonStudentNotice}
@@ -418,6 +361,37 @@ export default function DrivesExplorer() {
             </div>
 
             {/* Drives Grid */}
+            {loading ? (
+              <div style={{ textAlign: 'center', padding: '40px', color: 'var(--gv-text-muted)' }}>
+                Loading placement drives...
+              </div>
+            ) : loadError ? (
+              <div
+                style={{
+                  backgroundColor: '#FFEBEE',
+                  border: '1px solid #EF9A9A',
+                  color: '#C62828',
+                  padding: '20px',
+                  borderRadius: '6px',
+                  textAlign: 'center',
+                }}
+              >
+                {loadError}
+              </div>
+            ) : filteredDrives.length === 0 ? (
+              <div
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid var(--gv-border)',
+                  padding: '40px',
+                  borderRadius: '6px',
+                  textAlign: 'center',
+                  color: 'var(--gv-text-muted)',
+                }}
+              >
+                No placement drives found matching your criteria.
+              </div>
+            ) : (
             <div className="gv-card-grid">
               {filteredDrives.map((drive) => {
                 const isApplied = appliedDriveIds.includes(drive.id);
@@ -467,38 +441,80 @@ export default function DrivesExplorer() {
                       )}
                     </div>
 
-                    {drive.skills && drive.skills.length > 0 && (
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '16px' }}>
-                        {drive.skills.map((s, idx) => (
-                          <span
-                            key={idx}
-                            style={{
-                              backgroundColor: '#EFE8DD',
-                              color: 'var(--gv-primary-brown)',
-                              fontSize: '0.72rem',
-                              padding: '2px 6px',
-                              borderRadius: '3px',
-                              fontWeight: 600,
-                            }}
-                          >
-                            {s}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                    {(() => {
+                      const driveSkills = drive.requiredSkills || drive.skills || [];
+                      const matchedSet = new Set((drive.matchedSkills || []).map((x) => x.toLowerCase()));
+                      const missingList = drive.missingSkills || [];
+                      const isStudentView = isAuthenticated && user?.role === 'STUDENT' && typeof drive.skillMatched === 'boolean';
+                      return (
+                        <>
+                          {isStudentView && driveSkills.length > 0 && (
+                            <div style={{ marginBottom: '10px' }}>
+                              <span
+                                style={{
+                                  display: 'inline-block',
+                                  padding: '3px 8px',
+                                  borderRadius: '4px',
+                                  fontSize: '0.75rem',
+                                  fontWeight: 700,
+                                  backgroundColor: drive.skillMatched ? '#E8F5E9' : '#FFEBEE',
+                                  color: drive.skillMatched ? '#2E7D32' : '#C62828',
+                                  border: `1px solid ${drive.skillMatched ? '#81C784' : '#EF9A9A'}`,
+                                }}
+                              >
+                                {drive.skillMatched ? 'Skills Matched ✓' : `Missing: ${missingList.join(', ')}`}
+                              </span>
+                            </div>
+                          )}
+                          {driveSkills.length > 0 && (
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '16px' }}>
+                              {driveSkills.map((s, idx) => {
+                                const isMatched = isStudentView && matchedSet.has(s.toLowerCase());
+                                const isMissing = isStudentView && !isMatched;
+                                return (
+                                  <span
+                                    key={idx}
+                                    style={{
+                                      backgroundColor: isMatched ? '#E8F5E9' : isMissing ? '#FFF3E0' : '#EFE8DD',
+                                      color: isMatched ? '#2E7D32' : isMissing ? '#E65100' : 'var(--gv-primary-brown)',
+                                      fontSize: '0.72rem',
+                                      padding: '2px 6px',
+                                      borderRadius: '3px',
+                                      fontWeight: 600,
+                                      border: isMatched ? '1px solid #A5D6A7' : isMissing ? '1px solid #FFCC80' : 'none',
+                                    }}
+                                  >
+                                    {isMatched ? `✓ ${s}` : isMissing ? `✗ ${s}` : s}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </>
+                      );
+                    })()}
 
                     <div className="gv-card__footer">
                       <span>👥 {drive.vacancies || 5} Vacancies</span>
                       {/* Role-Specific Actions: Officer/Admin must NEVER see student-specific buttons */}
                       {isAuthenticated && (user?.role === 'PLACEMENT_OFFICER' || user?.role === 'ADMIN') ? (
-                        <button
-                          type="button"
-                          className="gv-btn gv-btn--secondary gv-btn--sm"
-                          onClick={() => navigate(ROUTES.OFFICER_DASHBOARD)}
-                          title="Review drives in Placement Officer Desk"
-                        >
-                          Officer Desk 
-                        </button>
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            className="gv-btn gv-btn--outline gv-btn--sm"
+                            onClick={() => setInspectDrive(drive)}
+                          >
+                            Inspect / Preview
+                          </button>
+                          <button
+                            type="button"
+                            className="gv-btn gv-btn--secondary gv-btn--sm"
+                            onClick={() => navigate(ROUTES.OFFICER_DASHBOARD)}
+                            title="Review drives in Placement Officer Desk"
+                          >
+                            Officer Desk 
+                          </button>
+                        </div>
                       ) : isAuthenticated && user?.role === 'COMPANY' ? (
                         <button
                           type="button"
@@ -525,27 +541,27 @@ export default function DrivesExplorer() {
                         >
                          Applied
                         </span>
-                      ) : (
-                        <button
-                          type="button"
-                          className="gv-btn gv-btn--primary gv-btn--sm"
-                          onClick={() => handleApplyClick(drive)}
-                        >
-                          Apply via Portal 
-                        </button>
-                      )}
+                      ) : (() => {
+                        const skillBlocked = isAuthenticated && user?.role === 'STUDENT' && drive.skillMatched === false;
+                        const missingMsg = drive.missingSkills?.length ? `Missing required skills: ${drive.missingSkills.join(', ')}` : 'Required skills not matched';
+                        return (
+                          <button
+                            type="button"
+                            className="gv-btn gv-btn--primary gv-btn--sm"
+                            disabled={skillBlocked}
+                            title={skillBlocked ? missingMsg : 'Apply for this drive'}
+                            onClick={() => handleApplyClick(drive)}
+                            style={skillBlocked ? { opacity: 0.55, cursor: 'not-allowed' } : undefined}
+                          >
+                            {skillBlocked ? 'Skills Missing' : 'Apply via Portal'}
+                          </button>
+                        );
+                      })()}
                     </div>
                   </article>
                 );
               })}
             </div>
-
-            {filteredDrives.length === 0 && (
-              <div style={{ backgroundColor: '#FFFFFF', padding: '40px', textAlign: 'center', borderRadius: '6px', border: '1px solid var(--gv-border)' }}>
-                <p style={{ fontSize: '1.1rem', color: 'var(--gv-text-muted)' }}>
-                  No placement drives matched your search criteria.
-                </p>
-              </div>
             )}
           </div>
         </section>
