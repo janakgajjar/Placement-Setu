@@ -400,6 +400,7 @@ export const api = {
       return response.blob();
     },
     getDrives: (params = '') => request(`/placement-officers/drives${params}`),
+    getDriveDetails: (driveId) => request(`/placement-officers/drives/${driveId}`),
     approveDrive: (driveId, remarks = 'Approved and published by Placement Officer') =>
       request(`/placement-officers/drives/${driveId}/approve`, {
         method: 'POST',
@@ -462,6 +463,23 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ remarks }),
       }),
+    unlockStudentAccount: (profileId) =>
+      request(`/placement-officers/students/${profileId}/unlock`, {
+        method: 'POST',
+      }),
+    fetchStudentResumeBlob: async (profileId) => {
+      const token = getAccessToken();
+      const response = await fetch(`${BASE_URL}/placement-officers/students/${profileId}/resume`, {
+        method: 'GET',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!response.ok) {
+        const json = await response.json().catch(() => ({}));
+        throw new Error(json.message || `Failed to load resume (${response.status})`);
+      }
+      const blob = await response.blob();
+      return { blob, contentType: response.headers.get('Content-Type') || blob.type };
+    },
     shortlists: {
       list: (status = '') => request(`/placement-officers/shortlists${status ? `?status=${encodeURIComponent(status)}` : ''}`),
       get: (shortlistId) => request(`/placement-officers/shortlists/${shortlistId}`),

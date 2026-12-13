@@ -4,18 +4,29 @@ import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
+import StudentInspectModal from '../../components/officer/StudentInspectModal';
 import api from '../../lib/api';
 
 const STATUS_TABS = [
+  { id: 'ALL', label: 'All Statuses' },
   { id: 'SUBMITTED', label: 'Pending Review' },
   { id: 'APPROVED', label: 'Approved' },
   { id: 'CHANGES_REQUESTED', label: 'Changes Requested' },
   { id: 'DRAFT', label: 'Draft' },
 ];
 
+function getRemainingLockMinutes(student) {
+  if (!student?.accountLocked || !student?.lockoutUntil) return 0;
+  const diffMs = new Date(student.lockoutUntil).getTime() - Date.now();
+  if (Number.isNaN(diffMs) || diffMs <= 0) return 0;
+  return Math.max(1, Math.ceil(diffMs / 60000));
+}
+
 export default function OfficerStudents() {
   const [students, setStudents] = useState([]);
   const [statusFilter, setStatusFilter] = useState('SUBMITTED');
+  const [lockedOnly, setLockedOnly] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [totalElements, setTotalElements] = useState(0);
@@ -25,8 +36,9 @@ export default function OfficerStudents() {
   // Detail Modal
   const [selectedStudent, setSelectedStudent] = useState(null);
 
-  // Request Changes Modal
+  // Request Changes & Unlock Confirmation Modals
   const [changeModal, setChangeModal] = useState({ isOpen: false, student: null, remarks: '', error: null });
+  const [unlockTarget, setUnlockTarget] = useState(null);
   const [feedbackModal, setFeedbackModal] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
 
@@ -35,7 +47,15 @@ export default function OfficerStudents() {
       setLoading(true);
       setError(null);
       const params = new URLSearchParams();
-      params.append('status', statusFilter);
+      if (statusFilter && statusFilter !== 'ALL') {
+        params.append('status', statusFilter);
+      }
+      if (lockedOnly) {
+        params.append('lockedOnly', 'true');
+      }
+      if (searchQuery.trim()) {
+        params.append('search', searchQuery.trim());
+      }
       params.append('page', page);
       params.append('size', '15');
 
@@ -51,7 +71,7 @@ export default function OfficerStudents() {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, page]);
+  }, [statusFilter, lockedOnly, searchQuery, page]);
 
   useEffect(() => {
     loadStudents();
@@ -60,6 +80,22 @@ export default function OfficerStudents() {
   const handleTabChange = (tabId) => {
     setStatusFilter(tabId);
     setPage(0);
+  };
+
+  const handleConfirmUnlock = async () => {
+    if (!unlockTarget) return;
+    try {
+      setActionLoading(true);
+      await api.officer.unlockStudentAccount(unlockTarget.id);
+      setFeedbackModal(`Account for ${unlockTarget.fullName} has been unlocked. They can now sign in immediately.`);
+      setUnlockTarget(null);
+      setSelectedStudent(null);
+      await loadStudents();
+    } catch (err) {
+      alert(err.message || 'Failed to unlock student account.');
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   const handleApprove = async (profileId) => {
@@ -108,6 +144,31 @@ export default function OfficerStudents() {
         message={feedbackModal}
         onConfirm={() => setFeedbackModal(null)}
       />
+
+      {unlockTarget && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+          backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1150, padding: '20px'
+        }}>
+          <div style={{
+            background: '#fff', borderRadius: '8px', maxWidth: '460px', width: '100%', padding: '24px', boxShadow: '0 4px 20px rgba(0,0,0,0.15)'
+          }}>
+            <h3 style={{ margin: '0 0 10px', color: 'var(--gv-primary-brown)' }}>Unlock Student Account</h3>
+            <p style={{ fontSize: '0.9rem', color: 'var(--gv-text-muted)', marginBottom: '18px' }}>
+              Are you sure you want to immediately unlock <strong>{unlockTarget.fullName}</strong> ({unlockTarget.email})?
+              This will clear the 15-minute lockout and reset their failed login counter.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <Button type="button" variant="outline" onClick={() => setUnlockTarget(null)} disabled={actionLoading}>
+                Cancel
+              </Button>
+              <Button type="button" variant="primary" onClick={handleConfirmUnlock} disabled={actionLoading}>
+                {actionLoading ? 'Unlocking...' : 'Confirm Unlock'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Request Changes Modal */}
       {changeModal.isOpen && (
@@ -163,120 +224,67 @@ export default function OfficerStudents() {
         </div>
       )}
 
-      {/* Student Details Inspection Modal */}
-      {selectedStudent && (
-        <div style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '20px'
-        }}>
-          <div style={{
-            background: '#fff', borderRadius: '8px', maxWidth: '700px', width: '100%', maxHeight: '90vh', overflowY: 'auto', padding: '24px', boxShadow: '0 4px 20px rgba(0,0,0,0.15)'
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid var(--gv-border)', paddingBottom: '12px' }}>
-              <h3 style={{ margin: 0, color: 'var(--gv-primary-brown)' }}>
-                {selectedStudent.fullName}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setSelectedStudent(null)}
-                style={{ background: 'none', border: 'none', fontSize: '1.4rem', cursor: 'pointer', color: 'var(--gv-text-subtle)' }}
-              >
-                &times;
-              </button>
-            </div>
+      <StudentInspectModal
+        student={selectedStudent}
+        onClose={() => setSelectedStudent(null)}
+        onApprove={(profileId) => handleApprove(profileId)}
+        onRequestChanges={(student) => setChangeModal({ isOpen: true, student, remarks: '', error: null })}
+        onUnlock={(student) => setUnlockTarget(student)}
+        actionLoading={actionLoading}
+      />
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', fontSize: '0.9rem', marginBottom: '20px' }}>
-              <div><strong>Email:</strong> {selectedStudent.email}</div>
-              <div><strong>Phone:</strong> {selectedStudent.phone || 'N/A'}</div>
-              <div><strong>Course:</strong> {selectedStudent.course} ({selectedStudent.graduationYear})</div>
-              <div><strong>Institution:</strong> {selectedStudent.institution || 'Gujarat Vidyapith'}</div>
-              <div><strong>APAAR / ABC ID:</strong> <code>{selectedStudent.apparId || 'N/A'}</code></div>
-              <div><strong>CGPA:</strong> {selectedStudent.cgpa ?? 'N/A'}</div>
-              <div><strong>Active Backlogs:</strong> {selectedStudent.backlogs ?? 0}</div>
-              <div><strong>Gender:</strong> {selectedStudent.gender}</div>
-              {selectedStudent.githubUrl && (
-                <div style={{ gridColumn: '1 / -1' }}>
-                  <strong>GitHub:</strong> <a href={selectedStudent.githubUrl} target="_blank" rel="noopener noreferrer">{selectedStudent.githubUrl}</a>
-                </div>
-              )}
-              {selectedStudent.linkedinUrl && (
-                <div style={{ gridColumn: '1 / -1' }}>
-                  <strong>LinkedIn:</strong> <a href={selectedStudent.linkedinUrl} target="_blank" rel="noopener noreferrer">{selectedStudent.linkedinUrl}</a>
-                </div>
-              )}
-            </div>
-
-            {selectedStudent.skills?.length > 0 && (
-              <div style={{ marginBottom: '16px' }}>
-                <strong style={{ display: 'block', marginBottom: '6px' }}>Skills:</strong>
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                  {selectedStudent.skills.map((s, i) => (
-                    <span key={i} style={{ backgroundColor: 'var(--gv-cream-warm)', padding: '3px 8px', borderRadius: '4px', fontSize: '0.8rem', border: '1px solid var(--gv-border)' }}>
-                      {typeof s === 'string' ? s : s.name}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {selectedStudent.reviewRemarks && (
-              <div style={{ backgroundColor: '#FFF3E0', border: '1px solid #FFE082', padding: '10px 14px', borderRadius: '4px', marginBottom: '16px', fontSize: '0.85rem' }}>
-                <strong>Current Remarks:</strong> {selectedStudent.reviewRemarks}
-              </div>
-            )}
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', borderTop: '1px solid var(--gv-border)', paddingTop: '16px' }}>
-              <Button
-                variant="outline"
-                onClick={() => setSelectedStudent(null)}
-              >
-                Close
-              </Button>
-              {statusFilter === 'SUBMITTED' && (
-                <>
-                  <Button
-                    variant="outline"
-                    onClick={() => setChangeModal({ isOpen: true, student: selectedStudent, remarks: '', error: null })}
-                    disabled={actionLoading}
-                  >
-                    Request Changes 
-                  </Button>
-                  <Button
-                    variant="sage"
-                    onClick={() => handleApprove(selectedStudent.id)}
-                    disabled={actionLoading}
-                  >
-                    {actionLoading ? 'Approving...' : 'Approve Profile ✓'}
-                  </Button>
-                </>
-              )}
-            </div>
-          </div>
+      {/* Status Filter Tabs + Search + Locked Profiles Filter */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid var(--gv-border)', overflowX: 'auto', paddingBottom: '4px' }}>
+          {STATUS_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => handleTabChange(tab.id)}
+              style={{
+                padding: '8px 14px',
+                border: 'none',
+                background: 'none',
+                cursor: 'pointer',
+                fontWeight: 600,
+                fontSize: '0.88rem',
+                color: statusFilter === tab.id ? 'var(--gv-primary)' : 'var(--gv-text-muted)',
+                borderBottom: statusFilter === tab.id ? '2px solid var(--gv-primary)' : '2px solid transparent',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
-      )}
 
-      {/* Status Filter Tabs */}
-      <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid var(--gv-border)', marginBottom: '20px', overflowX: 'auto', paddingBottom: '4px' }}>
-        {STATUS_TABS.map((tab) => (
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+          <input
+            type="search"
+            className="gv-input"
+            placeholder="Search name, email, APAAR..."
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setPage(0);
+            }}
+            style={{ width: '220px', padding: '7px 10px' }}
+          />
           <button
-            key={tab.id}
             type="button"
-            onClick={() => handleTabChange(tab.id)}
-            style={{
-              padding: '8px 16px',
-              border: 'none',
-              background: 'none',
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: '0.88rem',
-              color: statusFilter === tab.id ? 'var(--gv-primary)' : 'var(--gv-text-muted)',
-              borderBottom: statusFilter === tab.id ? '2px solid var(--gv-primary)' : '2px solid transparent',
-              transition: 'all 0.15s ease',
+            className={`gv-btn gv-btn--sm ${lockedOnly ? 'gv-btn--primary' : 'gv-btn--outline'}`}
+            onClick={() => {
+              const nextLocked = !lockedOnly;
+              setLockedOnly(nextLocked);
+              if (nextLocked) {
+                setStatusFilter('ALL');
+              }
+              setPage(0);
             }}
           >
-            {tab.label}
+            {lockedOnly ? 'Locked profiles ✓' : 'Locked profiles'}
           </button>
-        ))}
+        </div>
       </div>
 
       {error && (
@@ -323,10 +331,17 @@ export default function OfficerStudents() {
                           {s.cgpa ? `${s.cgpa} CGPA` : 'N/A'} • {s.backlogs ?? 0} backlogs
                         </td>
                         <td>
-                          <Badge status={s.approvalStatus || 'DRAFT'} />
+                          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                            <Badge status={s.approvalStatus || 'DRAFT'} />
+                            {getRemainingLockMinutes(s) > 0 && (
+                              <Badge variant="error">
+                                Locked ({getRemainingLockMinutes(s)}m left)
+                              </Badge>
+                            )}
+                          </div>
                         </td>
                         <td>
-                          <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                          <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
                             <Button
                               size="sm"
                               variant="outline"
@@ -334,7 +349,17 @@ export default function OfficerStudents() {
                             >
                               Inspect KYC 
                             </Button>
-                            {statusFilter === 'SUBMITTED' && (
+                            {getRemainingLockMinutes(s) > 0 && (
+                              <Button
+                                size="sm"
+                                variant="primary"
+                                onClick={() => setUnlockTarget(s)}
+                                disabled={actionLoading}
+                              >
+                                Unlock
+                              </Button>
+                            )}
+                            {s.approvalStatus === 'SUBMITTED' && (
                               <Button
                                 size="sm"
                                 variant="sage"
@@ -351,7 +376,7 @@ export default function OfficerStudents() {
                   ) : (
                     <tr>
                       <td colSpan="6" style={{ textAlign: 'center', padding: '30px', color: 'var(--gv-text-subtle)' }}>
-                        No student profiles found under "{STATUS_TABS.find(t => t.id === statusFilter)?.label}".
+                        No {lockedOnly ? 'currently locked ' : ''}student profiles found under "{STATUS_TABS.find(t => t.id === statusFilter)?.label}".
                       </td>
                     </tr>
                   )}

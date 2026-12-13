@@ -50,6 +50,8 @@ public class DriveResponse {
     /** Skill names associated with this drive. */
     private List<String> skills;
 
+    private Long applicantCount;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

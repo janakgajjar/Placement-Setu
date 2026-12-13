@@ -4,6 +4,9 @@ import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
+import StudentInspectModal from '../../components/officer/StudentInspectModal';
+import DriveInspectPreviewModal from '../../components/officer/DriveInspectPreviewModal';
+import CompanyInspectModal from '../../components/officer/CompanyInspectModal';
 import api from '../../lib/api';
 
 export default function CompanyApprovals() {
@@ -18,6 +21,9 @@ export default function CompanyApprovals() {
   const [rejectModal, setRejectModal] = useState({ isOpen: false, drive: null, reason: '' });
   const [rejectError, setRejectError] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+  const [inspectDrive, setInspectDrive] = useState(null);
+  const [inspectStudent, setInspectStudent] = useState(null);
+  const [inspectCompany, setInspectCompany] = useState(null);
 
   async function loadPendingData() {
     try {
@@ -154,6 +160,49 @@ export default function CompanyApprovals() {
       />
 
       {/* Reject Drive Modal */}
+      {/* Rejection modal state for drives */}
+      <StudentInspectModal
+        student={inspectStudent}
+        onClose={() => setInspectStudent(null)}
+        onApprove={async (profileId) => {
+          await handleApproveStudent(profileId, inspectStudent?.fullName || 'Student');
+          setInspectStudent(null);
+        }}
+        onRequestChanges={async (student) => {
+          setInspectStudent(null);
+          await handleRequestStudentChanges(student.id, student.fullName);
+        }}
+        actionLoading={actionLoading}
+      />
+
+      <DriveInspectPreviewModal
+        drive={inspectDrive}
+        onClose={() => setInspectDrive(null)}
+        onApprove={async (drive) => {
+          await handleApproveDrive(drive);
+          setInspectDrive(null);
+        }}
+        onReject={(drive) => {
+          setInspectDrive(null);
+          openRejectDriveModal(drive);
+        }}
+        actionLoading={actionLoading}
+      />
+
+      <CompanyInspectModal
+        company={inspectCompany}
+        onClose={() => setInspectCompany(null)}
+        onApprove={async (company) => {
+          await handleApproveCompany(company.id, company.companyName);
+          setInspectCompany(null);
+        }}
+        onReject={async (company) => {
+          setInspectCompany(null);
+          await handleRejectCompany(company.id, company.companyName);
+        }}
+        actionLoading={actionLoading}
+      />
+
       {rejectModal.isOpen && (
         <div
           className="gv-modal-overlay"
@@ -426,7 +475,15 @@ export default function CompanyApprovals() {
                           <Badge status={d.status} />
                         </td>
                         <td>
-                          <div style={{ display: 'flex', gap: '8px' }}>
+                          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setInspectDrive(d)}
+                              disabled={actionLoading}
+                            >
+                              Inspect / Preview
+                            </Button>
                             <Button
                               size="sm"
                               variant="sage"
@@ -512,7 +569,14 @@ export default function CompanyApprovals() {
                           )}
                         </td>
                         <td>
-                          <div style={{ display: 'flex', gap: '8px' }}>
+                          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setInspectCompany(c)}
+                            >
+                              Inspect
+                            </Button>
                             <Button
                               size="sm"
                               variant="sage"
@@ -592,7 +656,15 @@ export default function CompanyApprovals() {
                           <Badge status={s.approvalStatus || 'SUBMITTED'} />
                         </td>
                         <td>
-                          <div style={{ display: 'flex', gap: '8px' }}>
+                          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setInspectStudent(s)}
+                              disabled={actionLoading}
+                            >
+                              Inspect KYC
+                            </Button>
                             <Button
                               size="sm"
                               variant="sage"

@@ -24,6 +24,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -48,6 +49,12 @@ public class AuthServiceImpl implements AuthService {
     @Value("${app.mail.app-base-url:http://localhost:5173}")
     private String appBaseUrl;
 
+    private Clock clock = Clock.systemDefaultZone();
+
+    void setClock(Clock clock) {
+        this.clock = clock != null ? clock : Clock.systemDefaultZone();
+    }
+
     @Override
     @Transactional
     public AuthResponse registerStudent(StudentRegisterRequest request) {
@@ -62,7 +69,8 @@ public class AuthServiceImpl implements AuthService {
             String lowerPass = request.getPassword().toLowerCase();
             String emailUser = normalizedEmail.split("@")[0];
             if (lowerPass.contains(normalizedEmail) || (emailUser.length() >= 3 && lowerPass.contains(emailUser))) {
-                log.warn("[SECURITY_AUDIT] event=REGISTER_FAILED reason=PASSWORD_CONTAINS_EMAIL email={}", maskEmail(normalizedEmail));
+                log.warn("[SECURITY_AUDIT] event=REGISTER_FAILED reason=PASSWORD_CONTAINS_EMAIL email={}",
+                        maskEmail(normalizedEmail));
                 throw new BadRequestException("Password must not contain the email address");
             }
         }
@@ -78,9 +86,11 @@ public class AuthServiceImpl implements AuthService {
                 .build();
         user = userRepository.save(user);
 
-        studentProfileService.createForUser(user.getId(), request.getFullName().trim(), request.getPhone().trim(), request.getCourse());
+        studentProfileService.createForUser(user.getId(), request.getFullName().trim(), request.getPhone().trim(),
+                request.getCourse());
 
-        log.info("[SECURITY_AUDIT] event=REGISTER_SUCCESS userId={} email={} role=STUDENT", user.getId(), maskEmail(normalizedEmail));
+        log.info("[SECURITY_AUDIT] event=REGISTER_SUCCESS userId={} email={} role=STUDENT", user.getId(),
+                maskEmail(normalizedEmail));
         return buildAuthResponse(user);
     }
 
@@ -96,26 +106,36 @@ public class AuthServiceImpl implements AuthService {
             throw new UnauthorizedException("Invalid email or password");
         }
 
-        // 1. Account Lockout check
-        if (user.isLockedOut()) {
-            long minutesRemaining = Duration.between(LocalDateTime.now(), user.getLockoutUntil()).toMinutes() + 1;
-            log.warn("[SECURITY_AUDIT] event=LOGIN_BLOCKED reason=ACCOUNT_LOCKED userId={} email={} minutesRemaining={}",
+        LocalDateTime now = LocalDateTime.now(clock);
+
+        // 1. Account Lockout check (auto-clear expired lock)
+        if (user.isLockedOut(now)) {
+            long minutesRemaining = Math.max(1, Duration.between(now, user.getLockoutUntil()).toMinutes() + 1);
+            log.warn(
+                    "[SECURITY_AUDIT] event=LOGIN_BLOCKED reason=ACCOUNT_LOCKED userId={} email={} minutesRemaining={}",
                     user.getId(), maskEmail(normalizedEmail), minutesRemaining);
-            throw new AccountLockedException("Account is temporarily locked due to multiple failed login attempts. Please try again after " + minutesRemaining + " minutes.");
+            throw new AccountLockedException(
+                    "Account is temporarily locked due to multiple failed login attempts. Please try again after "
+                            + minutesRemaining + " minutes or contact the Placement Officer.");
+        } else if (user.getLockoutUntil() != null) {
+            user.resetLockout();
         }
 
         // 2. Password verification & failure tracking
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
             user.incrementFailedAttempts();
             if (user.getFailedAttemptCount() >= MAX_FAILED_ATTEMPTS) {
-                user.setLockoutUntil(LocalDateTime.now().plusMinutes(LOCKOUT_DURATION_MINUTES));
+                user.setLockedAt(now);
+                user.setLockoutUntil(now.plusMinutes(LOCKOUT_DURATION_MINUTES));
                 userRepository.saveAndFlush(user);
                 log.warn("[SECURITY_AUDIT] event=ACCOUNT_LOCKED userId={} email={} attempts={}",
                         user.getId(), maskEmail(normalizedEmail), user.getFailedAttemptCount());
-                throw new AccountLockedException("Account is locked for 15 minutes due to 5 consecutive failed login attempts.");
+                throw new AccountLockedException(
+                        "Account is temporarily locked for 15 minutes due to 5 consecutive failed login attempts. Please try again later or contact the Placement Officer.");
             } else {
                 userRepository.saveAndFlush(user);
-                log.warn("[SECURITY_AUDIT] event=LOGIN_FAILED reason=BAD_CREDENTIALS userId={} email={} failedAttempts={}",
+                log.warn(
+                        "[SECURITY_AUDIT] event=LOGIN_FAILED reason=BAD_CREDENTIALS userId={} email={} failedAttempts={}",
                         user.getId(), maskEmail(normalizedEmail), user.getFailedAttemptCount());
                 throw new UnauthorizedException("Invalid email or password");
             }
@@ -134,7 +154,8 @@ public class AuthServiceImpl implements AuthService {
             }
             if (user.getAccountStatus() == AccountStatus.REJECTED) {
                 log.warn("[SECURITY_AUDIT] event=LOGIN_REJECTED reason=COMPANY_REJECTED userId={}", user.getId());
-                throw new UnauthorizedException("Your company registration was rejected. Contact the placement office.");
+                throw new UnauthorizedException(
+                        "Your company registration was rejected. Contact the placement office.");
             }
         }
 
@@ -144,7 +165,8 @@ public class AuthServiceImpl implements AuthService {
             userRepository.save(user);
         }
 
-        log.info("[SECURITY_AUDIT] event=LOGIN_SUCCESS userId={} email={} role={}", user.getId(), maskEmail(normalizedEmail), user.getRole());
+        log.info("[SECURITY_AUDIT] event=LOGIN_SUCCESS userId={} email={} role={}", user.getId(),
+                maskEmail(normalizedEmail), user.getRole());
         return buildAuthResponse(user);
     }
 
@@ -160,13 +182,16 @@ public class AuthServiceImpl implements AuthService {
         RefreshToken storedToken = refreshTokenRepository.findByTokenHash(tokenHash)
                 .orElse(null);
 
-        // Security reuse detection: if a revoked refresh token is presented, suspect token theft
+        // Security reuse detection: if a revoked refresh token is presented, suspect
+        // token theft
         if (storedToken != null && storedToken.isRevoked()) {
             User user = storedToken.getUser();
-            log.error("[SECURITY_AUDIT] event=REFRESH_TOKEN_REUSE_DETECTED userId={} email={} - Revoking all active sessions!",
+            log.error(
+                    "[SECURITY_AUDIT] event=REFRESH_TOKEN_REUSE_DETECTED userId={} email={} - Revoking all active sessions!",
                     user.getId(), maskEmail(user.getEmail()));
             refreshTokenRepository.revokeAllForUser(user);
-            throw new UnauthorizedException("Revoked refresh token presented. All active sessions have been invalidated for security.");
+            throw new UnauthorizedException(
+                    "Revoked refresh token presented. All active sessions have been invalidated for security.");
         }
 
         if (storedToken == null || storedToken.isExpired()) {
@@ -266,7 +291,8 @@ public class AuthServiceImpl implements AuthService {
 
         // To prevent account enumeration, return success even if user not found
         if (user == null) {
-            log.info("[SECURITY_AUDIT] event=FORGOT_PASSWORD_REQUEST email={} status=USER_NOT_FOUND_SILENT", maskEmail(normalizedEmail));
+            log.info("[SECURITY_AUDIT] event=FORGOT_PASSWORD_REQUEST email={} status=USER_NOT_FOUND_SILENT",
+                    maskEmail(normalizedEmail));
             return;
         }
 
@@ -288,12 +314,14 @@ public class AuthServiceImpl implements AuthService {
         String resetLink = appBaseUrl + "/reset-password?token=" + rawToken;
         String emailBodyText = "Hello,\n\nA password reset was requested for your Placement-Setu account.\n"
                 + "Click the link below or copy it to your browser to set a new password:\n"
-                + resetLink + "\n\nThis link expires in 30 minutes. If you did not request this, please ignore this email.";
+                + resetLink
+                + "\n\nThis link expires in 30 minutes. If you did not request this, please ignore this email.";
 
         String emailBodyHtml = "<div style='font-family:sans-serif;padding:20px;color:#333;'>"
                 + "<h2>Placement-Setu Password Reset</h2>"
                 + "<p>A password reset was requested for your account at Gujarat Vidyapith Placement Portal.</p>"
-                + "<p><a href='" + resetLink + "' style='display:inline-block;padding:10px 20px;background:#563828;color:#fff;text-decoration:none;border-radius:4px;'>Reset Your Password</a></p>"
+                + "<p><a href='" + resetLink
+                + "' style='display:inline-block;padding:10px 20px;background:#563828;color:#fff;text-decoration:none;border-radius:4px;'>Reset Your Password</a></p>"
                 + "<p>Or copy this link: <br/><code>" + resetLink + "</code></p>"
                 + "<p style='color:#777;font-size:0.9em;'>This link is valid for 30 minutes only.</p>"
                 + "</div>";
@@ -304,10 +332,10 @@ public class AuthServiceImpl implements AuthService {
                 "Placement-Setu: Password Reset Request",
                 emailBodyText,
                 emailBodyHtml,
-                "password-reset-" + resetToken.getId()
-        );
+                "password-reset-" + resetToken.getId());
 
-        log.info("[SECURITY_AUDIT] event=FORGOT_PASSWORD_EMAIL_QUEUED userId={} email={}", user.getId(), maskEmail(normalizedEmail));
+        log.info("[SECURITY_AUDIT] event=FORGOT_PASSWORD_EMAIL_QUEUED userId={} email={}", user.getId(),
+                maskEmail(normalizedEmail));
     }
 
     @Override
@@ -334,7 +362,8 @@ public class AuthServiceImpl implements AuthService {
         // Invalidate all existing refresh tokens
         refreshTokenRepository.revokeAllForUser(user);
 
-        log.info("[SECURITY_AUDIT] event=PASSWORD_RESET_SUCCESS userId={} email={}", user.getId(), maskEmail(user.getEmail()));
+        log.info("[SECURITY_AUDIT] event=PASSWORD_RESET_SUCCESS userId={} email={}", user.getId(),
+                maskEmail(user.getEmail()));
     }
 
     private AuthResponse buildAuthResponse(User user) {
@@ -364,11 +393,13 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private String maskEmail(String email) {
-        if (email == null || !email.contains("@")) return "***";
+        if (email == null || !email.contains("@"))
+            return "***";
         int atIndex = email.indexOf("@");
         String name = email.substring(0, atIndex);
         String domain = email.substring(atIndex);
-        if (name.length() <= 2) return name.charAt(0) + "***" + domain;
+        if (name.length() <= 2)
+            return name.charAt(0) + "***" + domain;
         return name.charAt(0) + "***" + name.charAt(name.length() - 1) + domain;
     }
 }
