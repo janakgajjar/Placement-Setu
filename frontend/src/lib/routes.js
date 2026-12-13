@@ -31,6 +31,7 @@ export const ROUTES = {
 
   // Placement Officer & Admin Portal
   OFFICER_DASHBOARD: '/officer/dashboard',
+  OFFICER_ANALYTICS: '/officer/analytics',
   OFFICER_APPROVALS: '/officer/approvals',
   OFFICER_SHORTLISTS: '/officer/shortlists',
   OFFICER_COMPANIES: '/officer/companies',

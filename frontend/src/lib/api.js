@@ -387,6 +387,18 @@ export const api = {
 
   // Placement Officer & Admin
   officer: {
+    getAnalytics: (params = '') => request(`/placement-officers/analytics${params}`),
+    exportAnalyticsExcel: async (params = '') => {
+      const token = getAccessToken();
+      const response = await fetch(`${BASE_URL}/placement-officers/analytics/export${params}`, {
+        method: 'GET',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!response.ok) {
+        throw new Error(`Excel export failed (${response.status})`);
+      }
+      return response.blob();
+    },
     getDrives: (params = '') => request(`/placement-officers/drives${params}`),
     approveDrive: (driveId, remarks = 'Approved and published by Placement Officer') =>
       request(`/placement-officers/drives/${driveId}/approve`, {

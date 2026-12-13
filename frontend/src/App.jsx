@@ -36,6 +36,7 @@ import DriveShortlist from './pages/company/DriveShortlist';
 
 // Officer / Admin Portal Pages
 import OfficerDashboard from './pages/officer/OfficerDashboard';
+import OfficerAnalytics from './pages/officer/OfficerAnalytics';
 import CompanyApprovals from './pages/officer/CompanyApprovals';
 import OfficerCompanies from './pages/officer/OfficerCompanies';
 import OfficerStudents from './pages/officer/OfficerStudents';
@@ -196,6 +197,14 @@ function AppContent() {
           element={
             <ProtectedRoute allowedRoles={['PLACEMENT_OFFICER', 'ADMIN']}>
               <OfficerDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={ROUTES.OFFICER_ANALYTICS}
+          element={
+            <ProtectedRoute allowedRoles={['PLACEMENT_OFFICER', 'ADMIN']}>
+              <OfficerAnalytics />
             </ProtectedRoute>
           }
         />
