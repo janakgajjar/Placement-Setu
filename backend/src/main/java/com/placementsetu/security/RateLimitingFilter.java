@@ -6,16 +6,23 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.web.util.matcher.IpAddressMatcher;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.net.InetAddress;
+import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedDeque;
+import java.util.regex.Pattern;
 
 /**
  * Universal project-wide in-memory rate limiting filter.
@@ -26,10 +33,27 @@ import java.util.concurrent.ConcurrentLinkedDeque;
  * 4. General mutation rate limit (40 req/min) for state-changing POST/PUT/PATCH/DELETE.
  */
 @Component
-@lombok.RequiredArgsConstructor
 public class RateLimitingFilter extends OncePerRequestFilter {
 
+    private static final Pattern IPV4_PATTERN = Pattern.compile(
+            "^((25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)$"
+    );
+    private static final Pattern IPV6_CHARS_PATTERN = Pattern.compile("^[0-9a-fA-F:]+$");
+
     private final ObjectMapper objectMapper;
+    private final List<IpAddressMatcher> trustedProxyMatchers;
+
+    @Autowired
+    public RateLimitingFilter(
+            ObjectMapper objectMapper,
+            @Value("${app.security.trusted-proxies:}") String trustedProxiesConfig) {
+        this.objectMapper = objectMapper;
+        this.trustedProxyMatchers = parseTrustedProxies(trustedProxiesConfig);
+    }
+
+    public RateLimitingFilter(ObjectMapper objectMapper) {
+        this(objectMapper, "");
+    }
 
     // Rate limit thresholds (per 1-minute window)
     private static final int GLOBAL_MAX_REQUESTS_PER_MINUTE = 120;
@@ -154,12 +178,81 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         }
     }
 
-    private String resolveClientIp(HttpServletRequest request) {
-        String xForwardedFor = request.getHeader("X-Forwarded-For");
-        if (xForwardedFor != null && !xForwardedFor.isBlank()) {
-            return xForwardedFor.split(",")[0].trim();
+    String resolveClientIp(HttpServletRequest request) {
+        String remoteAddr = normalizeIp(request.getRemoteAddr());
+        if (remoteAddr == null) {
+            return "unknown";
         }
-        return request.getRemoteAddr();
+
+        // Only trust X-Forwarded-For when the immediate peer is an explicitly configured trusted proxy
+        if (trustedProxyMatchers.isEmpty() || !isTrustedProxy(remoteAddr)) {
+            return remoteAddr;
+        }
+
+        String xForwardedFor = request.getHeader("X-Forwarded-For");
+        if (xForwardedFor == null || xForwardedFor.isBlank()) {
+            return remoteAddr;
+        }
+
+        // Walk right-to-left from closest proxy hop outward; pick first valid non-proxy IP
+        String[] hops = xForwardedFor.split(",");
+        for (int i = hops.length - 1; i >= 0; i--) {
+            String candidate = normalizeIp(hops[i]);
+            if (candidate == null || !isValidIpLiteral(candidate)) {
+                return remoteAddr;
+            }
+            if (!isTrustedProxy(candidate)) {
+                return candidate;
+            }
+        }
+
+        return remoteAddr;
+    }
+
+    private List<IpAddressMatcher> parseTrustedProxies(String config) {
+        if (config == null || config.isBlank()) {
+            return List.of();
+        }
+        List<IpAddressMatcher> matchers = new ArrayList<>();
+        for (String entry : config.split(",")) {
+            String trimmed = entry.trim();
+            if (!trimmed.isEmpty()) {
+                matchers.add(new IpAddressMatcher(trimmed));
+            }
+        }
+        return List.copyOf(matchers);
+    }
+
+    private boolean isTrustedProxy(String ip) {
+        for (IpAddressMatcher matcher : trustedProxyMatchers) {
+            if (matcher.matches(ip)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private String normalizeIp(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String trimmed = raw.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private boolean isValidIpLiteral(String candidate) {
+        if (IPV4_PATTERN.matcher(candidate).matches()) {
+            return true;
+        }
+        if (candidate.contains(":") && IPV6_CHARS_PATTERN.matcher(candidate).matches()) {
+            try {
+                InetAddress.getByName(candidate);
+                return true;
+            } catch (Exception ex) {
+                return false;
+            }
+        }
+        return false;
     }
 
     private void sendRateLimitResponse(HttpServletResponse response, String message, int limit) throws IOException {

@@ -152,25 +152,6 @@ export default function ResetPasswordPage() {
               helpText={!errors.password ? 'Must include uppercase, lowercase, digit, and special symbol' : null}
             />
 
-            {password && (
-              <div style={{ marginTop: '-10px', marginBottom: '14px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', marginBottom: '4px' }}>
-                  <span style={{ color: '#666' }}>Strength:</span>
-                  <span style={{ fontWeight: 700, color: passwordStrength.color }}>{passwordStrength.label}</span>
-                </div>
-                <div style={{ height: '4px', backgroundColor: '#EEEEEE', borderRadius: '2px', overflow: 'hidden' }}>
-                  <div
-                    style={{
-                      height: '100%',
-                      width: `${(passwordStrength.score / 4) * 100}%`,
-                      backgroundColor: passwordStrength.color,
-                      transition: 'width 0.3s ease',
-                    }}
-                  />
-                </div>
-              </div>
-            )}
-
             <FormField
               id="confirmPassword"
               label="Confirm New Password"

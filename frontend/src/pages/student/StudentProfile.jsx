@@ -28,6 +28,7 @@ export default function StudentProfile() {
     email: '',
     phone: '',
     gender: 'MALE',
+    dateOfBirth: '',
     course: 'MCA',
     institution: 'Gujarat Vidyapith',
     graduationYear: 2026,
@@ -86,6 +87,7 @@ export default function StudentProfile() {
           email: d.email || user?.email || '',
           phone: d.phone || '',
           gender: d.gender || 'MALE',
+          dateOfBirth: d.dateOfBirth || '',
           course: d.course || 'MCA',
           institution: d.institution || 'Gujarat Vidyapith',
           graduationYear: d.graduationYear || 2026,
@@ -331,6 +333,7 @@ export default function StudentProfile() {
         fullName: profile.fullName.trim(),
         phone: profile.phone.trim(),
         gender: profile.gender,
+        dateOfBirth: profile.dateOfBirth || null,
         course: profile.course.trim(),
         institution: profile.institution.trim(),
         graduationYear: Number(profile.graduationYear) || 2026,
@@ -531,6 +534,19 @@ export default function StudentProfile() {
                 </label>
                 <div style={{ fontSize: '0.95rem', fontWeight: 500, color: 'var(--gv-text-main)', marginTop: '2px' }}>
                   {profile.gender || 'Not Specified'}
+                </div>
+              </div>
+
+              <div>
+                <label style={{ fontSize: '0.78rem', color: 'var(--gv-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Date of Birth (Age Verification)
+                </label>
+                <div style={{ fontSize: '0.95rem', fontWeight: 500, color: 'var(--gv-text-main)', marginTop: '2px' }}>
+                  {profile.dateOfBirth ? (
+                    `${profile.dateOfBirth} (Age: ${Math.floor((Date.now() - new Date(profile.dateOfBirth).getTime()) / (365.25 * 24 * 60 * 60 * 1000))} yrs)`
+                  ) : (
+                    <span style={{ color: '#E65100', fontWeight: 600 }}>⚠️ Missing (Required for drive age limit check)</span>
+                  )}
                 </div>
               </div>
 
@@ -906,6 +922,25 @@ export default function StudentProfile() {
                   <option value="FEMALE">Female</option>
                   <option value="OTHER">Other</option>
                 </select>
+              </div>
+
+              <div>
+                {fieldErrors.dateOfBirth && (
+                  <div style={{ color: '#D32F2F', fontSize: '0.8rem', fontWeight: 600, marginBottom: '4px' }}>
+                    {fieldErrors.dateOfBirth}
+                  </div>
+                )}
+                <label className="gv-form-label" htmlFor="dateOfBirth">
+                  Date of Birth (For Drive Age Limit Check)
+                </label>
+                <input
+                  id="dateOfBirth"
+                  type="date"
+                  max={new Date().toISOString().split('T')[0]}
+                  className={`gv-input ${fieldErrors.dateOfBirth ? 'gv-input--error' : ''}`}
+                  value={profile.dateOfBirth}
+                  onChange={handleChange}
+                />
               </div>
 
               <div>

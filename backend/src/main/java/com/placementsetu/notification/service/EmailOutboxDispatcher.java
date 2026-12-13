@@ -31,9 +31,14 @@ public class EmailOutboxDispatcher {
 
     private final EmailOutboxRepository emailOutboxRepository;
     private final ObjectProvider<JavaMailSender> mailSenderProvider;
+    private final ShortlistEmailSyncService shortlistEmailSyncService;
 
     @Value("${app.mail.enabled:false}")
     private boolean mailEnabled;
+
+    public boolean isMailDeliveryReady() {
+        return mailEnabled && mailSenderProvider.getIfAvailable() != null;
+    }
 
     @Value("${app.mail.from:noreply@placementsetu.gujaratvidyapith.edu}")
     private String mailFrom;
@@ -67,7 +72,8 @@ public class EmailOutboxDispatcher {
             item.setStatus("SKIPPED");
             item.setLastError("Mail delivery disabled via app.mail.enabled=false. Recorded in development sandbox mode.");
             item.setSentAt(LocalDateTime.now());
-            emailOutboxRepository.save(item);
+            emailOutboxRepository.saveAndFlush(item);
+            shortlistEmailSyncService.syncShortlistEmailStatus(item.getShortlistId());
             log.info("Email [{}] to [{}] marked SKIPPED (development mode)", item.getId(), maskEmail(item.getRecipientEmail()));
             return;
         }
@@ -77,7 +83,8 @@ public class EmailOutboxDispatcher {
             log.warn("JavaMailSender bean is unavailable. Marking outbox item [{}] as SKIPPED", item.getId());
             item.setStatus("SKIPPED");
             item.setLastError("JavaMailSender bean is not configured in the Spring context.");
-            emailOutboxRepository.save(item);
+            emailOutboxRepository.saveAndFlush(item);
+            shortlistEmailSyncService.syncShortlistEmailStatus(item.getShortlistId());
             return;
         }
 
@@ -102,7 +109,8 @@ public class EmailOutboxDispatcher {
             item.setStatus("SENT");
             item.setSentAt(LocalDateTime.now());
             item.setLastError(null);
-            emailOutboxRepository.save(item);
+            emailOutboxRepository.saveAndFlush(item);
+            shortlistEmailSyncService.syncShortlistEmailStatus(item.getShortlistId());
 
             log.info("Email [{}] successfully sent to [{}] on attempt {}",
                     item.getId(), maskEmail(item.getRecipientEmail()), item.getAttempts());
@@ -114,7 +122,8 @@ public class EmailOutboxDispatcher {
             if (attempt >= item.getMaxAttempts() || isPermanentFailure(ex)) {
                 item.setStatus("FAILED");
                 item.setLastError("Permanent failure or max retries reached (" + attempt + "/" + item.getMaxAttempts() + "): " + sanitizedError);
-                emailOutboxRepository.save(item);
+                emailOutboxRepository.saveAndFlush(item);
+                shortlistEmailSyncService.syncShortlistEmailStatus(item.getShortlistId());
                 log.error("Email [{}] to [{}] permanently FAILED after {} attempts: {}",
                         item.getId(), maskEmail(item.getRecipientEmail()), attempt, sanitizedError);
             } else {
@@ -122,7 +131,7 @@ public class EmailOutboxDispatcher {
                 long backoffSeconds = (long) (baseRetryDelaySeconds * Math.pow(2, attempt - 1)) + (long) (Math.random() * 5);
                 item.setNextRetryAt(LocalDateTime.now().plusSeconds(backoffSeconds));
                 item.setLastError("Transient failure on attempt " + attempt + ": " + sanitizedError);
-                emailOutboxRepository.save(item);
+                emailOutboxRepository.saveAndFlush(item);
                 log.warn("Email [{}] to [{}] delivery failed (attempt {}). Rescheduled in {}s: {}",
                         item.getId(), maskEmail(item.getRecipientEmail()), attempt, backoffSeconds, sanitizedError);
             }

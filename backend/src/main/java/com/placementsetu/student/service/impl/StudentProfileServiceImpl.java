@@ -8,6 +8,7 @@ import com.placementsetu.company.entity.Company;
 import com.placementsetu.company.repository.CompanyRepository;
 import com.placementsetu.exception.BadRequestException;
 import com.placementsetu.exception.ResourceNotFoundException;
+import com.placementsetu.matching.service.SkillNormalizer;
 import com.placementsetu.notification.service.NotificationService;
 import com.placementsetu.placement.entity.PlacementDrive;
 import com.placementsetu.placement.repository.DriveSkillRepository;
@@ -28,9 +29,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.Objects;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -52,6 +51,7 @@ public class StudentProfileServiceImpl implements StudentProfileService {
     private final CompanyRepository companyRepository;
     private final PlacementPolicyService placementPolicyService;
     private final AuditService auditService;
+    private final SkillNormalizer skillNormalizer = new SkillNormalizer();
 
     @Override
     @Transactional
@@ -100,6 +100,7 @@ public class StudentProfileServiceImpl implements StudentProfileService {
         if (request.getFullName() != null) profile.setFullName(request.getFullName());
         if (request.getPhone() != null) profile.setPhone(request.getPhone());
         if (request.getGender() != null) profile.setGender(request.getGender());
+        if (request.getDateOfBirth() != null) profile.setDateOfBirth(request.getDateOfBirth());
         if (request.getCourse() != null) profile.setCourse(request.getCourse());
         if (request.getInstitution() != null) profile.setInstitution(request.getInstitution());
         if (request.getGraduationYear() != null) profile.setGraduationYear(request.getGraduationYear());
@@ -273,6 +274,7 @@ public class StudentProfileServiceImpl implements StudentProfileService {
                 .email(email)
                 .phone(profile.getPhone())
                 .gender(profile.getGender())
+                .dateOfBirth(profile.getDateOfBirth())
                 .course(profile.getCourse())
                 .institution(profile.getInstitution())
                 .graduationYear(profile.getGraduationYear())
@@ -324,42 +326,71 @@ public class StudentProfileServiceImpl implements StudentProfileService {
                 .map(ss -> ss.getSkill().getName())
                 .collect(Collectors.toList());
 
-        return placementDriveRepository.findByStatus(DriveStatus.PUBLISHED, pageable)
-                .map(drive -> {
-                    Company company = companyRepository.findById(drive.getCompanyId()).orElse(null);
-                    List<String> requiredSkills = driveSkillRepository.findByDriveId(drive.getId()).stream()
-                            .map(ds -> skillRepository.findById(ds.getId().getSkillId()).map(Skill::getName).orElse(null))
-                            .filter(Objects::nonNull)
-                            .collect(Collectors.toList());
+        Page<PlacementDrive> drivesPage = placementDriveRepository.findByStatus(DriveStatus.PUBLISHED, pageable);
+        List<PlacementDrive> drives = drivesPage.getContent();
+        if (drives.isEmpty()) {
+            return drivesPage.map(d -> StudentDriveDto.builder().id(d.getId()).build());
+        }
 
-                    PolicyValidationResult policyResult = placementPolicyService.evaluateStudentApplication(
-                            profile, drive, candidateSkills, requiredSkills);
+        // Batch-load companies, drive skills, and skill names (3 queries total, no N+1)
+        List<UUID> companyIds = drives.stream().map(PlacementDrive::getCompanyId).distinct().toList();
+        Map<UUID, Company> companyMap = companyRepository.findAllById(companyIds).stream()
+                .collect(Collectors.toMap(Company::getId, c -> c));
 
-                    return StudentDriveDto.builder()
-                            .id(drive.getId())
-                            .companyName(company != null ? company.getCompanyName() : "Verified Partner Recruiter")
-                            .companyWebsite(company != null ? company.getWebsite() : null)
-                            .jobTitle(drive.getJobTitle())
-                            .description(drive.getDescription())
-                            .location(drive.getLocation())
-                            .ctc(drive.getCtc())
-                            .stipend(drive.getStipend())
-                            .vacancies(drive.getVacancies())
-                            .minimumCgpa(drive.getMinimumCgpa())
-                            .maximumBacklogs(drive.getMaximumBacklogs())
-                            .requiredCourse(drive.getRequiredCourse())
-                            .graduationYear(drive.getGraduationYear())
-                            .maximumAge(drive.getMaximumAge())
-                            .driveType(drive.getDriveType())
-                            .isDreamOffer(drive.getIsDreamOffer())
-                            .requiredSkills(requiredSkills)
-                            .status(drive.getStatus())
-                            .registrationStart(drive.getRegistrationStart())
-                            .registrationEnd(drive.getRegistrationEnd())
-                            .eligible(policyResult.isEligible())
-                            .ineligibilityReasons(policyResult.getRejectionReasons())
-                            .build();
-                });
+        List<UUID> driveIds = drives.stream().map(PlacementDrive::getId).toList();
+        List<com.placementsetu.placement.entity.DriveSkill> allDriveSkills = driveSkillRepository.findByDriveIdIn(driveIds);
+        List<UUID> skillIds = allDriveSkills.stream().map(ds -> ds.getId().getSkillId()).distinct().toList();
+        Map<UUID, String> skillNameMap = skillIds.isEmpty()
+                ? Collections.emptyMap()
+                : skillRepository.findAllById(skillIds).stream()
+                        .collect(Collectors.toMap(Skill::getId, Skill::getName));
+
+        Map<UUID, List<String>> requiredSkillsByDrive = new HashMap<>();
+        for (com.placementsetu.placement.entity.DriveSkill ds : allDriveSkills) {
+            String name = skillNameMap.get(ds.getId().getSkillId());
+            if (name != null) {
+                requiredSkillsByDrive
+                        .computeIfAbsent(ds.getId().getPlacementDriveId(), k -> new ArrayList<>())
+                        .add(name);
+            }
+        }
+
+        return drivesPage.map(drive -> {
+            Company company = companyMap.get(drive.getCompanyId());
+            List<String> requiredSkills = requiredSkillsByDrive.getOrDefault(drive.getId(), Collections.emptyList());
+            SkillNormalizer.SkillMatchResult skillMatch = skillNormalizer.matchSkills(candidateSkills, requiredSkills);
+
+            PolicyValidationResult policyResult = placementPolicyService.evaluateStudentApplication(
+                    profile, drive, candidateSkills, requiredSkills);
+
+            return StudentDriveDto.builder()
+                    .id(drive.getId())
+                    .companyName(company != null ? company.getCompanyName() : "Verified Partner Recruiter")
+                    .companyWebsite(company != null ? company.getWebsite() : null)
+                    .jobTitle(drive.getJobTitle())
+                    .description(drive.getDescription())
+                    .location(drive.getLocation())
+                    .ctc(drive.getCtc())
+                    .stipend(drive.getStipend())
+                    .vacancies(drive.getVacancies())
+                    .minimumCgpa(drive.getMinimumCgpa())
+                    .maximumBacklogs(drive.getMaximumBacklogs())
+                    .requiredCourse(drive.getRequiredCourse())
+                    .graduationYear(drive.getGraduationYear())
+                    .maximumAge(drive.getMaximumAge())
+                    .driveType(drive.getDriveType())
+                    .isDreamOffer(drive.getIsDreamOffer())
+                    .requiredSkills(requiredSkills)
+                    .matchedSkills(skillMatch.matchedSkills())
+                    .missingSkills(skillMatch.missingSkills())
+                    .skillMatched(skillMatch.matched())
+                    .status(drive.getStatus())
+                    .registrationStart(drive.getRegistrationStart())
+                    .registrationEnd(drive.getRegistrationEnd())
+                    .eligible(policyResult.isEligible())
+                    .ineligibilityReasons(policyResult.getRejectionReasons())
+                    .build();
+        });
     }
 
     private StudentProfile findByUserId(UUID userId) {

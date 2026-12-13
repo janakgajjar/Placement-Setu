@@ -139,6 +139,8 @@ export default function Home() {
                   to={ROLE_DEFAULT_ROUTES[user?.role] || ROUTES.STUDENT_DASHBOARD}
                   className="gv-btn gv-btn--sage gv-btn--lg"
                 >
+
+                
                   Go to Dashboard ({user?.role}) →
                 </Link>
               ) : (

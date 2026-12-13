@@ -4,5 +4,6 @@ public enum UserRole {
     STUDENT,
     COMPANY,
     PLACEMENT_OFFICER,
-    ADMIN
+    ADMIN,
+    WORKER
 }

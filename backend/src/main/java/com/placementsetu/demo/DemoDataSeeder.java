@@ -34,7 +34,7 @@ import java.util.*;
 
 /**
  * High-fidelity demo data seeder activated strictly under the "demo" Spring profile.
- * Prepares the entire application for live HOD / Dean presentations with:
+ * Prepares the entire application for live presentations with:
  * - 1 Placement Officer
  * - 2 Active Companies with rich recruiter profiles
  * - 5 Students with varied skill portfolios (Java/Spring, React, Python/ML, General, and 1 blank for live KYC demo)
@@ -63,7 +63,7 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final ResumeRepository resumeRepository;
     private final PasswordEncoder passwordEncoder;
 
-    @Value("${app.demo.default-password:Demo@12345}")
+    @Value("${app.demo.default-password:}")
     private String demoPassword;
 
     @Override
@@ -72,6 +72,12 @@ public class DemoDataSeeder implements CommandLineRunner {
         log.info("====================================================================");
         log.info("  [DEMO_SEED] Initializing Gujarat Vidyapith Placement-Setu Demo Data");
         log.info("====================================================================");
+
+        if (demoPassword == null || demoPassword.isBlank()) {
+            throw new IllegalStateException(
+                    "[DEMO_SEED] Missing required 'app.demo.default-password' when 'demo' profile is active."
+            );
+        }
 
         if (userRepository.findByEmailIgnoreCase("officer@vidyapith.edu").isPresent()) {
             log.info("[DEMO_SEED] Demo officer (officer@vidyapith.edu) already exists. Skipping duplicate seeding.");
@@ -100,7 +106,7 @@ public class DemoDataSeeder implements CommandLineRunner {
 
         log.info("====================================================================");
         log.info("  [DEMO_SEED] Demo environment successfully initialized!");
-        log.info("  Universal Demo Password: {}", demoPassword);
+        log.info("  Demo accounts seeded using configured app.demo.default-password (value redacted).");
         log.info("  Officer: officer@vidyapith.edu");
         log.info("  Companies: tcs@recruiter.com, infosys@recruiter.com");
         log.info("  Students: student1@vidyapith.edu ... student5@vidyapith.edu");

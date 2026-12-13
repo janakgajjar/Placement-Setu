@@ -12,7 +12,7 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 -- ---------------------------------------------------------------------------
 -- ENUM TYPES
 -- ---------------------------------------------------------------------------
-CREATE TYPE user_role                 AS ENUM ('STUDENT', 'COMPANY', 'PLACEMENT_OFFICER', 'ADMIN');
+CREATE TYPE user_role                 AS ENUM ('STUDENT', 'COMPANY', 'PLACEMENT_OFFICER', 'ADMIN', 'WORKER');
 CREATE TYPE account_status            AS ENUM ('PENDING', 'ACTIVE', 'REJECTED', 'SUSPENDED');
 CREATE TYPE profile_status            AS ENUM ('INCOMPLETE', 'COMPLETE');
 CREATE TYPE resume_processing_status  AS ENUM ('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED');

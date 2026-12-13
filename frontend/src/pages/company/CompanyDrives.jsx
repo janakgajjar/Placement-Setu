@@ -17,10 +17,12 @@ const STATUS_TABS = [
   { id: 'PUBLISHED', label: 'Published' },
   { id: 'REJECTED', label: 'Rejected' },
   { id: 'CLOSED', label: 'Closed' },
+  { id: 'SHORTLIST_REVISIONS', label: 'Shortlist Revisions' },
 ];
 
 export default function CompanyDrives() {
   const [drives, setDrives] = useState([]);
+  const [revisionShortlists, setRevisionShortlists] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -64,11 +66,19 @@ export default function CompanyDrives() {
       params.append('size', '10');
 
       const queryString = `?${params.toString()}`;
-      const res = await api.company.getDrives(queryString);
+      const [res, revRes] = await Promise.all([
+        statusFilter !== 'SHORTLIST_REVISIONS'
+          ? api.company.getDrives(queryString)
+          : Promise.resolve(null),
+        api.company.shortlist.list('REVISION_REQUESTED').catch(() => null),
+      ]);
       if (res?.data) {
         setDrives(res.data.content || []);
         setTotalPages(res.data.totalPages || 1);
         setTotalElements(res.data.totalElements || 0);
+      }
+      if (revRes?.data) {
+        setRevisionShortlists(revRes.data || []);
       }
     } catch (err) {
       console.warn('Failed to load drives:', err);
@@ -428,7 +438,7 @@ export default function CompanyDrives() {
 
       {/* Top Banner and Action */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '12px' }}>
-        
+
 
         <Link to={ROUTES.COMPANY_DRIVE_CREATE} className="gv-btn gv-btn--primary gv-btn--sm">
           + Create New Placement Drive
@@ -455,234 +465,338 @@ export default function CompanyDrives() {
             }}
           >
             {tab.label}
+            {tab.id === 'SHORTLIST_REVISIONS' && revisionShortlists.length > 0 && (
+              <span
+                style={{
+                  marginLeft: '6px',
+                  backgroundColor: '#E65100',
+                  color: '#FFFFFF',
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  borderRadius: '10px',
+                  padding: '1px 7px',
+                }}
+              >
+                {revisionShortlists.length}
+              </span>
+            )}
           </button>
         ))}
       </div>
 
       {error && (
         <div style={{ backgroundColor: '#FFEBEE', border: '1px solid #EF5350', color: '#C62828', padding: '12px', borderRadius: '4px', marginBottom: '20px' }}>
-           {error}
+          {error}
         </div>
       )}
 
-      <Card title={`Corporate Placement Drives (${totalElements})`}>
-        {loading ? (
-          <div style={{ textAlign: 'center', padding: '40px', color: 'var(--gv-text-muted)' }}>
-            <span className="gv-spinner" style={{ marginRight: '8px' }}></span>
-            Loading placement drives...
-          </div>
-        ) : (
-          <>
-            <div className="gv-table-responsive">
-              <table className="gv-table">
-                <thead>
-                  <tr>
-                    <th>Job Title &amp; Role</th>
-                    <th>Type</th>
-                    <th>Compensation / Stipend</th>
-                    <th>Eligibility Criteria</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {drives.length > 0 ? (
-                    drives.map((d) => (
-                      <tr key={d.id}>
-                        <td>
-                          <strong style={{ color: 'var(--gv-primary-brown)', fontSize: '0.92rem' }}>{d.jobTitle}</strong>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--gv-text-subtle)' }}> {d.location || 'Ahmedabad'}</div>
-                          {d.status === 'REJECTED' && d.rejectionReason && (
-                            <div
-                              style={{
-                                marginTop: '6px',
-                                backgroundColor: '#FFEBEE',
-                                border: '1px solid #FFCDD2',
-                                color: '#C62828',
-                                padding: '4px 8px',
-                                borderRadius: '4px',
-                                fontSize: '0.75rem',
-                                maxWidth: '320px',
-                                lineHeight: 1.3,
-                              }}
-                            >
-                              <strong>Reason:</strong> {d.rejectionReason}
-                            </div>
-                          )}
-                        </td>
-                        <td>
-                          <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>
-                            {d.driveType === 'PAID_INTERNSHIP' ? 'Paid Internship' : 'Full-Time (FTE)'}
-                          </span>
-                        </td>
-                        <td>
-                          {d.ctc && <div>₹{(d.ctc / 100000).toFixed(1)} LPA</div>}
-                          {d.stipend && <div style={{ color: 'var(--gv-sage-green-dark)', fontWeight: 600 }}>₹{d.stipend.toLocaleString()}/mo</div>}
-                        </td>
-                        <td>
-                          <small style={{ display: 'block', color: 'var(--gv-text-muted)' }}>
-                            Course: {d.requiredCourse || 'Any'} | Min CGPA: {d.minimumCgpa || 'None'}
-                          </small>
-                        </td>
-                        <td>
-                          <Badge status={d.status} />
-                        </td>
-                        <td>
-                          <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
-                            <Link
-                              to={`${ROUTES.COMPANY_CANDIDATE_SEARCH}?driveId=${d.id}`}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                padding: '4px 8px',
-                                borderRadius: '4px',
-                                fontSize: '0.75rem',
-                                fontWeight: 600,
-                                backgroundColor: 'var(--gv-cream-warm)',
-                                border: '1px solid var(--gv-border)',
-                                color: 'var(--gv-primary)',
-                                textDecoration: 'none',
-                              }}
-                              title="View students ranked by skill & eligibility match for this drive"
-                            >
-                              Candidates 
-                            </Link>
-
-                            {(d.status === 'DRAFT' || d.status === 'REJECTED') && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => openEditModal(d)}
-                              >
-                                Edit 
-                              </Button>
-                            )}
-
-                            {d.status === 'DRAFT' && (
-                              <Button
-                                size="sm"
-                                variant="sage"
-                                onClick={() => setConfirmModal({
-                                  isOpen: true,
-                                  type: 'publish',
-                                  driveId: d.id,
-                                  title: 'Submit Drive for Approval',
-                                  message: 'Are you sure you want to submit this placement drive for review by the Gujarat Vidyapith Placement Office?'
-                                })}
-                              >
-                                Submit 
-                              </Button>
-                            )}
-
-                            {d.status === 'REJECTED' && (
-                              <Button
-                                size="sm"
-                                variant="primary"
-                                onClick={() => setConfirmModal({
-                                  isOpen: true,
-                                  type: 'publish',
-                                  driveId: d.id,
-                                  title: 'Resubmit Drive for Approval',
-                                  message: 'Have you addressed the rejection remarks? Submitting will queue the drive for re-evaluation.'
-                                })}
-                              >
-                                Resubmit 
-                              </Button>
-                            )}
-
-                            {d.status === 'PENDING_APPROVAL' && (
-                              <span style={{ fontSize: '0.75rem', color: 'var(--gv-text-subtle)', fontStyle: 'italic', padding: '4px 0' }}>
-                                Awaiting Officer Review
-                              </span>
-                            )}
-
-                            {d.status === 'PUBLISHED' && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setConfirmModal({
-                                  isOpen: true,
-                                  type: 'close',
-                                  driveId: d.id,
-                                  title: 'Close Placement Drive',
-                                  message: 'Are you sure you want to close this placement drive? No further student applications will be accepted.'
-                                })}
-                              >
-                                Close Drive
-                              </Button>
-                            )}
-
-                            {(d.status === 'DRAFT' || d.status === 'REJECTED') && (
-                              <button
-                                type="button"
-                                style={{
-                                  background: 'none',
-                                  border: 'none',
-                                  color: '#C62828',
-                                  fontSize: '0.75rem',
-                                  cursor: 'pointer',
-                                  padding: '4px 6px',
-                                  borderRadius: '4px',
-                                }}
-                                title="Delete Drive"
-                                onClick={() => setConfirmModal({
-                                  isOpen: true,
-                                  type: 'delete',
-                                  driveId: d.id,
-                                  title: 'Delete Placement Drive',
-                                  message: 'Are you sure you want to delete this placement drive? This action cannot be undone.'
-                                })}
-                              >
-                                 Delete
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan="6" style={{ textAlign: 'center', padding: '30px', color: 'var(--gv-text-subtle)' }}>
-                        {statusFilter === 'ALL'
-                          ? 'No placement drives created yet. Click "+ Create New Placement Drive" to post your first opening.'
-                          : `No placement drives found with status "${statusFilter}".`}
+      {statusFilter === 'SHORTLIST_REVISIONS' ? (
+        <Card title={`Shortlist Revision Requests (${revisionShortlists.length})`}>
+          <p style={{ fontSize: '0.86rem', color: 'var(--gv-text-muted)', marginBottom: '16px' }}>
+            The Placement Officer has requested updates to the following submitted shortlists. Review the remarks, update your shortlisted candidates or interview schedule, and resubmit.
+          </p>
+          <div className="gv-table-responsive">
+            <table className="gv-table">
+              <thead>
+                <tr>
+                  <th>Drive Title</th>
+                  <th>Selected Candidates</th>
+                  <th>Interview Schedule (IST)</th>
+                  <th>Officer Revision Remarks</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {revisionShortlists.length > 0 ? (
+                  revisionShortlists.map((sl) => (
+                    <tr key={sl.id}>
+                      <td>
+                        <strong style={{ color: 'var(--gv-primary-brown)' }}>{sl.jobTitle}</strong>
+                      </td>
+                      <td>
+                        <strong>{sl.selectedCount}</strong> shortlisted / {sl.totalApplicants} applied
+                      </td>
+                      <td style={{ fontSize: '0.82rem' }}>
+                        <div>{sl.interviewDate || 'N/A'} · {sl.interviewTime ? `${sl.interviewTime} IST` : 'N/A'}</div>
+                        <div style={{ color: '#666' }}>{sl.interviewVenue || 'N/A'}</div>
+                      </td>
+                      <td>
+                        <div style={{ backgroundColor: '#FFF8E1', border: '1px solid #FFB300', color: '#795548', padding: '6px 10px', borderRadius: '4px', fontSize: '0.8rem', maxWidth: '300px' }}>
+                          {sl.reviewRemarks || 'Revision requested by Placement Officer'}
+                        </div>
+                      </td>
+                      <td>
+                        <Link
+                          to={`/company/drives/${sl.placementDriveId}/shortlist`}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            padding: '6px 12px',
+                            borderRadius: '4px',
+                            fontSize: '0.78rem',
+                            fontWeight: 700,
+                            backgroundColor: '#E65100',
+                            color: '#FFFFFF',
+                            textDecoration: 'none',
+                          }}
+                        >
+                          Revise &amp; Resubmit →
+                        </Link>
                       </td>
                     </tr>
-                  )}
-                </tbody>
-              </table>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan="5" style={{ textAlign: 'center', padding: '30px', color: 'var(--gv-text-subtle)' }}>
+                      No shortlist revision requests from the Placement Officer.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      ) : (
+        <Card title={`Corporate Placement Drives (${totalElements})`}>
+          {loading ? (
+            <div style={{ textAlign: 'center', padding: '40px', color: 'var(--gv-text-muted)' }}>
+              <span className="gv-spinner" style={{ marginRight: '8px' }}></span>
+              Loading placement drives...
             </div>
+          ) : (
+            <>
+              <div className="gv-table-responsive">
+                <table className="gv-table">
+                  <thead>
+                    <tr>
+                      <th>Job Title &amp; Role</th>
+                      <th>Type</th>
+                      <th>Compensation / Stipend</th>
+                      <th>Eligibility Criteria</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {drives.length > 0 ? (
+                      drives.map((d) => (
+                        <tr key={d.id}>
+                          <td>
+                            <strong style={{ color: 'var(--gv-primary-brown)', fontSize: '0.92rem' }}>{d.jobTitle}</strong>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--gv-text-subtle)' }}> {d.location || 'Ahmedabad'}</div>
+                            {d.status === 'REJECTED' && d.rejectionReason && (
+                              <div
+                                style={{
+                                  marginTop: '6px',
+                                  backgroundColor: '#FFEBEE',
+                                  border: '1px solid #FFCDD2',
+                                  color: '#C62828',
+                                  padding: '4px 8px',
+                                  borderRadius: '4px',
+                                  fontSize: '0.75rem',
+                                  maxWidth: '320px',
+                                  lineHeight: 1.3,
+                                }}
+                              >
+                                <strong>Reason:</strong> {d.rejectionReason}
+                              </div>
+                            )}
+                          </td>
+                          <td>
+                            <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>
+                              {d.driveType === 'PAID_INTERNSHIP' ? 'Paid Internship' : 'Full-Time (FTE)'}
+                            </span>
+                          </td>
+                          <td>
+                            {d.ctc && <div>₹{(d.ctc / 100000).toFixed(1)} LPA</div>}
+                            {d.stipend && <div style={{ color: 'var(--gv-sage-green-dark)', fontWeight: 600 }}>₹{d.stipend.toLocaleString()}/mo</div>}
+                          </td>
+                          <td>
+                            <small style={{ display: 'block', color: 'var(--gv-text-muted)' }}>
+                              Course: {d.requiredCourse || 'Any'} | Min CGPA: {d.minimumCgpa || 'None'}
+                            </small>
+                          </td>
+                          <td>
+                            <Badge status={d.status} />
+                          </td>
+                          <td>
+                            <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+                              {(d.status === 'CLOSED' || (d.status === 'PUBLISHED' && d.registrationEnd && new Date(d.registrationEnd) < new Date())) && (
+                                <Link
+                                  to={`/company/drives/${d.id}/shortlist`}
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '4px',
+                                    padding: '4px 10px',
+                                    borderRadius: '4px',
+                                    fontSize: '0.75rem',
+                                    fontWeight: 700,
+                                    backgroundColor: 'var(--gv-primary, #563828)',
+                                    color: '#FFFFFF',
+                                    textDecoration: 'none',
+                                  }}
+                                  title="Review applicants of this drive and submit shortlist"
+                                >
+                                  Review Applicants &amp; Shortlist →
+                                </Link>
+                              )}
 
-            {/* Pagination Controls */}
-            {totalPages > 1 && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', paddingTop: '12px', borderTop: '1px solid var(--gv-border)' }}>
-                <span style={{ fontSize: '0.85rem', color: 'var(--gv-text-muted)' }}>
-                  Page {page + 1} of {totalPages} ({totalElements} total)
-                </span>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={page === 0}
-                    onClick={() => setPage((p) => Math.max(0, p - 1))}
-                  >
-                    Previous
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={page >= totalPages - 1}
-                    onClick={() => setPage((p) => p + 1)}
-                  >
-                    Next 
-                  </Button>
-                </div>
+                              <Link
+                                to={`${ROUTES.COMPANY_CANDIDATE_SEARCH}?driveId=${d.id}`}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  padding: '4px 8px',
+                                  borderRadius: '4px',
+                                  fontSize: '0.75rem',
+                                  fontWeight: 600,
+                                  backgroundColor: 'var(--gv-cream-warm)',
+                                  border: '1px solid var(--gv-border)',
+                                  color: 'var(--gv-primary)',
+                                  textDecoration: 'none',
+                                }}
+                                title="View students ranked by skill & eligibility match for this drive"
+                              >
+                                Candidates
+                              </Link>
+
+                              {(d.status === 'DRAFT' || d.status === 'REJECTED') && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => openEditModal(d)}
+                                >
+                                  Edit
+                                </Button>
+                              )}
+
+                              {d.status === 'DRAFT' && (
+                                <Button
+                                  size="sm"
+                                  variant="sage"
+                                  onClick={() => setConfirmModal({
+                                    isOpen: true,
+                                    type: 'publish',
+                                    driveId: d.id,
+                                    title: 'Submit Drive for Approval',
+                                    message: 'Are you sure you want to submit this placement drive for review by the Gujarat Vidyapith Placement Office?'
+                                  })}
+                                >
+                                  Submit
+                                </Button>
+                              )}
+
+                              {d.status === 'REJECTED' && (
+                                <Button
+                                  size="sm"
+                                  variant="primary"
+                                  onClick={() => setConfirmModal({
+                                    isOpen: true,
+                                    type: 'publish',
+                                    driveId: d.id,
+                                    title: 'Resubmit Drive for Approval',
+                                    message: 'Have you addressed the rejection remarks? Submitting will queue the drive for re-evaluation.'
+                                  })}
+                                >
+                                  Resubmit
+                                </Button>
+                              )}
+
+                              {d.status === 'PENDING_APPROVAL' && (
+                                <span style={{ fontSize: '0.75rem', color: 'var(--gv-text-subtle)', fontStyle: 'italic', padding: '4px 0' }}>
+                                  Awaiting Officer Review
+                                </span>
+                              )}
+
+                              {d.status === 'PUBLISHED' && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => setConfirmModal({
+                                    isOpen: true,
+                                    type: 'close',
+                                    driveId: d.id,
+                                    title: 'Close Placement Drive',
+                                    message: 'Are you sure you want to close this placement drive? No further student applications will be accepted.'
+                                  })}
+                                >
+                                  Close Drive
+                                </Button>
+                              )}
+
+                              {(d.status === 'DRAFT' || d.status === 'REJECTED') && (
+                                <button
+                                  type="button"
+                                  style={{
+                                    background: 'none',
+                                    border: 'none',
+                                    color: '#C62828',
+                                    fontSize: '0.75rem',
+                                    cursor: 'pointer',
+                                    padding: '4px 6px',
+                                    borderRadius: '4px',
+                                  }}
+                                  title="Delete Drive"
+                                  onClick={() => setConfirmModal({
+                                    isOpen: true,
+                                    type: 'delete',
+                                    driveId: d.id,
+                                    title: 'Delete Placement Drive',
+                                    message: 'Are you sure you want to delete this placement drive? This action cannot be undone.'
+                                  })}
+                                >
+                                  Delete
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan="6" style={{ textAlign: 'center', padding: '30px', color: 'var(--gv-text-subtle)' }}>
+                          {statusFilter === 'ALL'
+                            ? 'No placement drives created yet. Click "+ Create New Placement Drive" to post your first opening.'
+                            : `No placement drives found with status "${statusFilter}".`}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
-            )}
-          </>
-        )}
-      </Card>
+
+              {/* Pagination Controls */}
+              {totalPages > 1 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', paddingTop: '12px', borderTop: '1px solid var(--gv-border)' }}>
+                  <span style={{ fontSize: '0.85rem', color: 'var(--gv-text-muted)' }}>
+                    Page {page + 1} of {totalPages} ({totalElements} total)
+                  </span>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={page === 0}
+                      onClick={() => setPage((p) => Math.max(0, p - 1))}
+                    >
+                      Previous
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={page >= totalPages - 1}
+                      onClick={() => setPage((p) => p + 1)}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </Card>
+      )}
     </DashboardLayout>
   );
 }

@@ -39,6 +39,13 @@ public class ApplicationResponse {
     private BigDecimal studentCgpa;
     private Integer studentBacklogs;
     private String resumeUrl;
+    private boolean shortlisted;
+
+    // Interview Details (populated only when ApplicationStatus == INTERVIEW_SCHEDULED)
+    private java.time.LocalDate interviewDate;
+    private String interviewTime;
+    private String interviewVenue;
+    private String interviewInstructions;
 
     // Pipeline History
     private List<ApplicationStatusHistoryDto> history;

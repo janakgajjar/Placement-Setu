@@ -52,4 +52,26 @@ public class ResumeController {
     public ApiResponse<ResumeResponseDto> getMine(@AuthenticationPrincipal CustomUserDetails principal) {
         return ApiResponse.success("Resume fetched successfully", resumeService.getMine(principal.getId()));
     }
+
+    @Operation(summary = "Download applicant resume for an owned drive (Company, Placement Officer, or Admin)")
+    @GetMapping("/application/{applicationId}/download")
+    @PreAuthorize("hasAnyRole('COMPANY', 'PLACEMENT_OFFICER', 'ADMIN')")
+    public org.springframework.http.ResponseEntity<org.springframework.core.io.Resource> downloadForApplication(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @PathVariable java.util.UUID applicationId) {
+        ResumeService.ResumeDownloadPayload payload = resumeService.loadResumeForApplication(principal.getId(), applicationId);
+        String fileName = payload.fileName() != null ? payload.fileName().replaceAll("[^a-zA-Z0-9._-]", "_") : "resume.pdf";
+        org.springframework.http.MediaType mediaType;
+        try {
+            mediaType = payload.contentType() != null
+                    ? org.springframework.http.MediaType.parseMediaType(payload.contentType())
+                    : org.springframework.http.MediaType.APPLICATION_OCTET_STREAM;
+        } catch (Exception e) {
+            mediaType = org.springframework.http.MediaType.APPLICATION_OCTET_STREAM;
+        }
+        return org.springframework.http.ResponseEntity.ok()
+                .contentType(mediaType)
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"")
+                .body(payload.resource());
+    }
 }
