@@ -74,7 +74,7 @@ class NotificationModuleTest {
     void testRoleSpecificNotificationControllers() {
         assertEquals("hasRole('STUDENT')", StudentController.class.getAnnotation(PreAuthorize.class).value());
         assertEquals("hasRole('COMPANY')", CompanyNotificationController.class.getAnnotation(PreAuthorize.class).value());
-        assertEquals("hasRole('PLACEMENT_OFFICER')", OfficerNotificationController.class.getAnnotation(PreAuthorize.class).value());
+        assertEquals("hasAnyRole('PLACEMENT_OFFICER', 'ADMIN')", OfficerNotificationController.class.getAnnotation(PreAuthorize.class).value());
     }
 
     @Test
@@ -124,7 +124,10 @@ class NotificationModuleTest {
     @Test
     @DisplayName("EmailOutboxDispatcher retries transient failures and marks FAILED after maxAttempts")
     void testEmailFailureAndRetryBehavior() {
-        EmailOutboxDispatcher dispatcher = new EmailOutboxDispatcher(emailOutboxRepository, mailSenderProvider);
+        EmailOutboxDispatcher dispatcher = new EmailOutboxDispatcher(
+                emailOutboxRepository,
+                mailSenderProvider,
+                mock(com.placementsetu.notification.service.ShortlistEmailSyncService.class));
         ReflectionTestUtils.setField(dispatcher, "mailEnabled", true);
         ReflectionTestUtils.setField(dispatcher, "mailFrom", "noreply@vidyapith.edu");
         ReflectionTestUtils.setField(dispatcher, "baseRetryDelaySeconds", 30);

@@ -47,7 +47,9 @@ export default function DashboardLayout({ title, breadcrumbs = [], children }) {
     // PLACEMENT_OFFICER & ADMIN
     return [
       { label: 'Placement Officer Desk', to: ROUTES.OFFICER_DASHBOARD },
+      { label: 'Academic Analytics', to: ROUTES.OFFICER_ANALYTICS },
       { label: 'Pending Company Approvals', to: ROUTES.OFFICER_APPROVALS },
+      { label: 'Shortlist Submissions', to: ROUTES.OFFICER_SHORTLISTS },
       { label: 'Student Profile Approvals', to: ROUTES.OFFICER_STUDENTS },
       { label: 'Partner Recruiters Directory', to: ROUTES.OFFICER_COMPANIES },
       { label: 'Placement Drives Explorer', to: ROUTES.DRIVES_EXPLORER },
@@ -113,10 +115,21 @@ export default function DashboardLayout({ title, breadcrumbs = [], children }) {
 
       {/* 2. Portal Workspace (Sidebar + Main Content Canvas) */}
       <div className="gv-portal__body">
+        {sidebarOpen && (
+          <div
+            className="gv-portal__backdrop"
+            onClick={() => setSidebarOpen(false)}
+            aria-hidden="true"
+          />
+        )}
+
         {/* Left Menu Sidebar */}
         <aside className={`gv-portal__sidebar ${sidebarOpen ? 'open' : ''}`}>
           <div className="gv-portal__sidebar-header">
-            {user?.role} PORTAL NAVIGATION
+            <div>{user?.role} PORTAL NAVIGATION</div>
+            <span className="gv-portal__sidebar-id">
+              {user?.role === 'STUDENT' ? (user.email.split('@')[0]) : user?.role}
+            </span>
           </div>
           <ul className="gv-portal__nav">
             {navLinks.map((item) => (

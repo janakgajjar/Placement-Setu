@@ -1,0 +1,31 @@
+# Secrets & environment files (never copy into Docker image!)
+.env
+.env.*
+!.env.example
+k8s/secret.yaml
+secret.txt
+secret.b64
+
+# Git & IDE files
+.git/
+.github/
+.vscode/
+.idea/
+*.iml
+
+# Build outputs & dependencies
+target/
+backend/target/
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+
+# Local uploaded resumes (personal data)
+backend/data/
+data/
+
+# OS & logs
+.DS_Store
+Thumbs.db
+*.log

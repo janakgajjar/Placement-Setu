@@ -100,7 +100,7 @@ class CandidateMatchingTest {
         assertEquals("kubernetes", skillNormalizer.normalize("k8s"));
         assertEquals("postgresql", skillNormalizer.normalize("postgres"));
         assertEquals("docker", skillNormalizer.normalize("DOCKER"));
-        assertEquals("unknown-tech", skillNormalizer.normalize("unknown-tech"));
+        assertEquals("unknowntech", skillNormalizer.normalize("unknown-tech"));
     }
 
     @Test

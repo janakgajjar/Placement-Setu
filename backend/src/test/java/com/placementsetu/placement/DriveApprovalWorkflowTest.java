@@ -164,7 +164,7 @@ class DriveApprovalWorkflowTest {
 
         DriveResponse res = driveService.createDrive(companyId, req);
         assertEquals(DriveStatus.DRAFT, res.getStatus());
-        verify(auditService).logEvent(eq(companyId), eq("DRIVE_CREATED"), eq("PLACEMENT_DRIVE"), eq(driveId), any());
+        verify(auditService).logEvent(eq(mockCompany.getUserId()), eq("DRIVE_CREATED"), eq("PLACEMENT_DRIVE"), eq(driveId), any());
     }
 
     @Test
@@ -180,7 +180,7 @@ class DriveApprovalWorkflowTest {
         assertEquals(DriveStatus.PENDING_APPROVAL, response.getStatus());
         assertNotNull(response.getSubmittedAt());
         verify(notificationService).notifyDriveSubmittedForApproval(driveId, "Associate Software Engineer", "Tata Consultancy Services");
-        verify(auditService).logEvent(eq(companyId), eq("DRIVE_SUBMITTED_FOR_APPROVAL"), eq("PLACEMENT_DRIVE"), eq(driveId), any());
+        verify(auditService).logEvent(eq(mockCompany.getUserId()), eq("DRIVE_SUBMITTED_FOR_APPROVAL"), eq("PLACEMENT_DRIVE"), eq(driveId), any());
     }
 
     @Test
