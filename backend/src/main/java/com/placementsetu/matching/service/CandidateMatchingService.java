@@ -65,8 +65,21 @@ public class CandidateMatchingService {
 
         boolean courseEligible = true;
         if (drive != null && drive.getRequiredCourse() != null && !drive.getRequiredCourse().isBlank() && profile != null) {
-            String course = profile.getCourse();
-            courseEligible = (course != null && course.trim().equalsIgnoreCase(drive.getRequiredCourse().trim()));
+            String reqCourse = drive.getRequiredCourse().trim();
+            boolean isOpenToAll = reqCourse.equalsIgnoreCase("All Departments")
+                    || reqCourse.equalsIgnoreCase("All Courses")
+                    || reqCourse.equalsIgnoreCase("All")
+                    || reqCourse.equalsIgnoreCase("Open to All")
+                    || reqCourse.equalsIgnoreCase("Any");
+
+            if (!isOpenToAll) {
+                String course = profile.getCourse() != null ? profile.getCourse().trim() : "";
+                courseEligible = !course.isEmpty() && (
+                        course.equalsIgnoreCase(reqCourse)
+                        || reqCourse.toLowerCase().contains("(" + course.toLowerCase() + ")")
+                        || course.toLowerCase().contains("(" + reqCourse.toLowerCase() + ")")
+                );
+            }
         }
 
         boolean graduationYearEligible = true;

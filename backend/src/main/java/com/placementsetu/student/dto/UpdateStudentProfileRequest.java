@@ -3,10 +3,12 @@ package com.placementsetu.student.dto;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Past;
 import lombok.Getter;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 /** Every field is optional — only fields provided in the request are updated (see StudentProfileServiceImpl). */
 @Getter
@@ -15,6 +17,10 @@ public class UpdateStudentProfileRequest {
     private String fullName;
     private String phone;
     private String gender;
+
+    @Past(message = "Date of birth must be in the past")
+    private LocalDate dateOfBirth;
+
     private String course;
     private String institution;
     private Short graduationYear;

@@ -33,6 +33,9 @@ public class StudentDriveDto {
     private String driveType;
     private Boolean isDreamOffer;
     private List<String> requiredSkills;
+    private List<String> matchedSkills;
+    private List<String> missingSkills;
+    private boolean skillMatched;
     private DriveStatus status;
     private LocalDateTime registrationStart;
     private LocalDateTime registrationEnd;

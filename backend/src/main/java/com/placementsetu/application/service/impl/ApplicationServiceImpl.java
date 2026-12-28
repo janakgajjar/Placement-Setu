@@ -65,6 +65,9 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final StudentSkillRepository studentSkillRepository;
     private final SkillRepository skillRepository;
     private final AuditService auditService;
+    private final com.placementsetu.shortlist.repository.ShortlistRepository shortlistRepository;
+    private final com.placementsetu.shortlist.repository.ShortlistItemRepository shortlistItemRepository;
+    private final com.placementsetu.resume.repository.ResumeRepository resumeRepository;
 
     @Override
     @Transactional
@@ -461,6 +464,31 @@ public class ApplicationServiceImpl implements ApplicationService {
                 })
                 .collect(Collectors.toList());
 
+        boolean shortlisted = shortlistItemRepository.findByApplicationId(app.getId()).isPresent();
+        boolean hasResume = profile != null && resumeRepository.findByStudentProfileId(profile.getId()).isPresent();
+
+        java.time.LocalDate interviewDate = null;
+        String interviewTime = null;
+        String interviewVenue = null;
+        String interviewInstructions = null;
+
+        if (app.getStatus() == ApplicationStatus.INTERVIEW_SCHEDULED) {
+            var shortlistOpt = shortlistRepository.findByPlacementDriveId(app.getPlacementDriveId());
+            if (shortlistOpt.isPresent()) {
+                var shortlist = shortlistOpt.get();
+                boolean inTriggeredShortlist = shortlistItemRepository.existsByShortlistIdAndApplicationId(shortlist.getId(), app.getId())
+                        && (shortlist.getStatus() == com.placementsetu.common.enums.ShortlistStatus.EMAIL_SENDING
+                            || shortlist.getStatus() == com.placementsetu.common.enums.ShortlistStatus.EMAIL_PARTIALLY_SENT
+                            || shortlist.getStatus() == com.placementsetu.common.enums.ShortlistStatus.EMAIL_SENT);
+                if (inTriggeredShortlist) {
+                    interviewDate = shortlist.getInterviewDate();
+                    interviewTime = shortlist.getInterviewTime();
+                    interviewVenue = shortlist.getInterviewVenue();
+                    interviewInstructions = shortlist.getInterviewInstructions();
+                }
+            }
+        }
+
         return ApplicationResponse.builder()
                 .id(app.getId())
                 .studentProfileId(app.getStudentProfileId())
@@ -482,6 +510,12 @@ public class ApplicationServiceImpl implements ApplicationService {
                 .studentInstitution(profile != null ? profile.getInstitution() : null)
                 .studentCgpa(profile != null ? profile.getCgpa() : null)
                 .studentBacklogs(profile != null ? profile.getBacklogs() : null)
+                .resumeUrl(hasResume ? "/api/v1/resumes/application/" + app.getId() + "/download" : null)
+                .shortlisted(shortlisted)
+                .interviewDate(interviewDate)
+                .interviewTime(interviewTime)
+                .interviewVenue(interviewVenue)
+                .interviewInstructions(interviewInstructions)
                 .history(historyDtos)
                 .build();
     }

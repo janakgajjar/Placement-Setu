@@ -204,6 +204,66 @@ public class EmailTemplateService {
         return new RenderedEmail(subject, text, buildHtmlWrapper(subject, bodyHtml, "Review Account Security", actionUrl));
     }
 
+    public RenderedEmail renderInterviewInvitation(
+            String studentName,
+            String companyName,
+            String driveTitle,
+            java.time.LocalDate interviewDate,
+            String interviewTime,
+            String venue,
+            String instructions) {
+
+        String safeStudent = escape(studentName != null ? studentName : "Candidate");
+        String safeCompany = escape(companyName != null ? companyName : "Recruiting Partner");
+        String safeDrive = escape(driveTitle != null ? driveTitle : "Campus Placement Drive");
+        String formattedDate = interviewDate != null
+                ? interviewDate.format(java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy"))
+                : "To Be Announced";
+        String safeTime = escape(interviewTime != null && !interviewTime.isBlank() ? interviewTime : "To Be Announced") + " (IST)";
+        String safeVenue = escape(venue != null && !venue.isBlank() ? venue : "Gujarat Vidyapith Placement Cell");
+        String safeInstructions = escape(instructions != null && !instructions.isBlank()
+                ? instructions
+                : "Please carry your university ID card, updated resume copies, and academic mark sheets.");
+
+        String subject = "[Placement Setu] Interview Invitation: " + driveTitle + " at " + companyName;
+        String actionUrl = appBaseUrl + "/student/applications";
+
+        String text = "Dear " + (studentName != null ? studentName : "Candidate") + ",\n\n"
+                + "Congratulations! You have been shortlisted for an interview with " + companyName
+                + " for the position of " + driveTitle + ".\n\n"
+                + "Interview Schedule Details (IST):\n"
+                + "- Company: " + companyName + "\n"
+                + "- Role / Drive: " + driveTitle + "\n"
+                + "- Date: " + formattedDate + "\n"
+                + "- Time: " + (interviewTime != null ? interviewTime : "TBA") + " (IST)\n"
+                + "- Venue / Location: " + (venue != null ? venue : "Gujarat Vidyapith Placement Cell") + "\n"
+                + "- Instructions: " + (instructions != null && !instructions.isBlank() ? instructions : "Carry ID card and resume copies.") + "\n\n"
+                + "View your application and interview details on Placement Setu:\n"
+                + actionUrl + "\n\n"
+                + "Best wishes,\nPlacement Cell, Gujarat Vidyapith\nPlacement Setu";
+
+        String bodyHtml = "<p>Dear <strong>" + safeStudent + "</strong>,</p>"
+                + "<p>Congratulations! You have been shortlisted for an interview with <strong>" + safeCompany
+                + "</strong> for the role of <strong>" + safeDrive + "</strong>.</p>"
+                + "<table style=\"width:100%;margin:16px 0;border-collapse:collapse;\">"
+                + "<tr><td style=\"padding:8px;border:1px solid #e8e8e8;background:#fafafa;font-weight:600;width:32%;\">Company</td>"
+                + "<td style=\"padding:8px;border:1px solid #e8e8e8;\">" + safeCompany + "</td></tr>"
+                + "<tr><td style=\"padding:8px;border:1px solid #e8e8e8;background:#fafafa;font-weight:600;\">Drive / Role</td>"
+                + "<td style=\"padding:8px;border:1px solid #e8e8e8;\">" + safeDrive + "</td></tr>"
+                + "<tr><td style=\"padding:8px;border:1px solid #e8e8e8;background:#fafafa;font-weight:600;\">Interview Date</td>"
+                + "<td style=\"padding:8px;border:1px solid #e8e8e8;\">" + escape(formattedDate) + "</td></tr>"
+                + "<tr><td style=\"padding:8px;border:1px solid #e8e8e8;background:#fafafa;font-weight:600;\">Interview Time</td>"
+                + "<td style=\"padding:8px;border:1px solid #e8e8e8;\">" + safeTime + "</td></tr>"
+                + "<tr><td style=\"padding:8px;border:1px solid #e8e8e8;background:#fafafa;font-weight:600;\">Venue / Location</td>"
+                + "<td style=\"padding:8px;border:1px solid #e8e8e8;\">" + safeVenue + "</td></tr>"
+                + "<tr><td style=\"padding:8px;border:1px solid #e8e8e8;background:#fafafa;font-weight:600;\">Instructions</td>"
+                + "<td style=\"padding:8px;border:1px solid #e8e8e8;\">" + safeInstructions + "</td></tr>"
+                + "</table>"
+                + "<p>Please arrive at least 15 minutes prior to your scheduled slot. You can also view these details anytime in your student applications portal.</p>";
+
+        return new RenderedEmail(subject, text, buildHtmlWrapper(subject, bodyHtml, "View My Applications", actionUrl));
+    }
+
     public RenderedEmail renderGeneral(String recipientName, String subject, String message, String actionPath, String actionButtonText) {
         String safeName = escape(recipientName != null ? recipientName : "Placement Setu User");
         String safeSubject = escape(subject);

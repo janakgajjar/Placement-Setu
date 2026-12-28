@@ -69,6 +69,12 @@ public class EmailOutbox {
     @Column(name = "idempotency_key")
     private String idempotencyKey;
 
+    @Column(name = "shortlist_id")
+    private UUID shortlistId;
+
+    @Column(name = "application_id")
+    private UUID applicationId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     @CreatedDate
     private LocalDateTime createdAt;

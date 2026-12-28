@@ -62,4 +62,23 @@ public interface NotificationService {
     void notifyDrivePublished(UUID driveId, String driveTitle, String companyName, UUID companyUserId);
 
     void notifyDriveClosed(UUID driveId, String driveTitle, String companyName, UUID companyUserId);
+
+    void notifyShortlistSubmitted(UUID shortlistId, UUID driveId, String driveTitle, String companyName, int candidateCount);
+
+    void notifyShortlistRevisionRequested(UUID shortlistId, UUID driveId, String driveTitle, String companyName, UUID companyUserId, String remarks);
+
+    void notifyShortlistRejected(UUID shortlistId, UUID driveId, String driveTitle, String companyName, UUID companyUserId, String remarks);
+
+    void notifyInterviewInvitation(
+            UUID shortlistId,
+            UUID applicationId,
+            UUID studentUserId,
+            String studentName,
+            String studentEmail,
+            String companyName,
+            String driveTitle,
+            java.time.LocalDate interviewDate,
+            String interviewTime,
+            String venue,
+            String instructions);
 }

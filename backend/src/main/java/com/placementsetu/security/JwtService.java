@@ -1,5 +1,6 @@
 package com.placementsetu.security;
 
+import com.placementsetu.config.RequiredSecretsValidator;
 import com.placementsetu.common.enums.UserRole;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -40,6 +41,7 @@ public class JwtService {
             @Value("${app.jwt.secret}") String secret,
             @Value("${app.jwt.access-token-expiry-minutes}") long accessTokenExpiryMinutes,
             @Value("${app.jwt.refresh-token-expiry-days}") long refreshTokenExpiryDays) {
+        RequiredSecretsValidator.validateJwtSecret(secret);
         this.signingKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.accessTokenExpiryMinutes = accessTokenExpiryMinutes;
         this.refreshTokenExpiryDays = refreshTokenExpiryDays;

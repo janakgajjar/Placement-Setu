@@ -339,4 +339,78 @@ public class NotificationServiceImpl implements NotificationService {
                     companyUser.getEmail(), companyUser.getId(), email.getSubject(), email.getTextBody(), email.getHtmlBody(), key);
         });
     }
+
+    @Override
+    @Transactional
+    public void notifyShortlistSubmitted(UUID shortlistId, UUID driveId, String driveTitle, String companyName, int candidateCount) {
+        String key = "SHORTLIST_SUBMITTED:" + shortlistId + ":" + System.currentTimeMillis();
+        String subject = "Shortlist Submitted for Review: " + driveTitle;
+        String message = companyName + " submitted a shortlist of " + candidateCount + " candidate(s) for '" + driveTitle + "'.";
+
+        notifyOfficersAndAdmins(NotificationType.SHORTLIST_SUBMITTED, subject, message, "SHORTLIST", shortlistId, key);
+    }
+
+    @Override
+    @Transactional
+    public void notifyShortlistRevisionRequested(UUID shortlistId, UUID driveId, String driveTitle, String companyName, UUID companyUserId, String remarks) {
+        String key = "SHORTLIST_REVISION:" + shortlistId + ":" + System.currentTimeMillis();
+        String subject = "Shortlist Revision Requested: " + driveTitle;
+        String message = "The Placement Officer has requested revisions on your shortlist for '" + driveTitle + "'. Remarks: " + remarks;
+
+        notifyUser(companyUserId, NotificationType.SHORTLIST_REVISION_REQUESTED, subject, message, "SHORTLIST", shortlistId, key);
+
+        userRepository.findById(companyUserId).ifPresent(companyUser -> {
+            RenderedEmail email = emailTemplateService.renderGeneral(
+                    companyName, subject, message, "/company/drives/" + driveId + "/shortlist", "Revise Shortlist");
+            emailAgentService.enqueueEmail(
+                    companyUser.getEmail(), companyUser.getId(), email.getSubject(), email.getTextBody(), email.getHtmlBody(), key);
+        });
+    }
+
+    @Override
+    @Transactional
+    public void notifyShortlistRejected(UUID shortlistId, UUID driveId, String driveTitle, String companyName, UUID companyUserId, String remarks) {
+        String key = "SHORTLIST_REJECTED:" + shortlistId + ":" + System.currentTimeMillis();
+        String subject = "Shortlist Rejected: " + driveTitle;
+        String message = "Your submitted shortlist for '" + driveTitle + "' was rejected by the Placement Officer. Remarks: " + remarks;
+
+        notifyUser(companyUserId, NotificationType.SHORTLIST_REJECTED, subject, message, "SHORTLIST", shortlistId, key);
+
+        userRepository.findById(companyUserId).ifPresent(companyUser -> {
+            RenderedEmail email = emailTemplateService.renderGeneral(
+                    companyName, subject, message, "/company/drives/" + driveId + "/shortlist", "View Shortlist");
+            emailAgentService.enqueueEmail(
+                    companyUser.getEmail(), companyUser.getId(), email.getSubject(), email.getTextBody(), email.getHtmlBody(), key);
+        });
+    }
+
+    @Override
+    @Transactional
+    public void notifyInterviewInvitation(
+            UUID shortlistId,
+            UUID applicationId,
+            UUID studentUserId,
+            String studentName,
+            String studentEmail,
+            String companyName,
+            String driveTitle,
+            java.time.LocalDate interviewDate,
+            String interviewTime,
+            String venue,
+            String instructions) {
+
+        String idempotencyKey = "INTERVIEW_INVITE:" + shortlistId + ":" + applicationId;
+        String subject = "Interview Invitation: " + driveTitle + " (" + companyName + ")";
+        String formattedDate = interviewDate != null ? interviewDate.toString() : "TBA";
+        String message = "You are invited for an interview with " + companyName + " for '" + driveTitle
+                + "' on " + formattedDate + " at " + interviewTime + " IST. Venue: " + venue + ".";
+
+        notifyUser(studentUserId, NotificationType.INTERVIEW_SCHEDULED, subject, message, "APPLICATION", applicationId, idempotencyKey);
+
+        RenderedEmail email = emailTemplateService.renderInterviewInvitation(
+                studentName, companyName, driveTitle, interviewDate, interviewTime, venue, instructions);
+        emailAgentService.enqueueShortlistEmail(
+                studentEmail, studentUserId, email.getSubject(), email.getTextBody(), email.getHtmlBody(),
+                shortlistId, applicationId, idempotencyKey);
+    }
 }

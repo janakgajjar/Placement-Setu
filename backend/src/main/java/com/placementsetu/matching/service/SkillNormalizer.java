@@ -100,8 +100,13 @@ public class SkillNormalizer {
 
     public String normalize(String skill) {
         if (skill == null) return "";
-        String cleaned = skill.trim().toLowerCase();
-        return ALIASES.getOrDefault(cleaned, cleaned);
+        String cleaned = skill.trim().toLowerCase().replaceAll("\\s+", " ");
+        if (cleaned.isEmpty()) return "";
+        if (ALIASES.containsKey(cleaned)) {
+            return ALIASES.get(cleaned);
+        }
+        String stripped = cleaned.replaceAll("[^a-z0-9]", "");
+        return ALIASES.getOrDefault(stripped, stripped.isEmpty() ? cleaned : stripped);
     }
 
     public Set<String> normalizeAll(Collection<String> skills) {
@@ -114,4 +119,28 @@ public class SkillNormalizer {
         }
         return normalized;
     }
+
+    public SkillMatchResult matchSkills(Collection<String> candidateSkills, Collection<String> requiredSkills) {
+        if (requiredSkills == null || requiredSkills.isEmpty()) {
+            return new SkillMatchResult(true, Collections.emptyList(), Collections.emptyList());
+        }
+        Set<String> normalizedCandidate = normalizeAll(candidateSkills);
+        List<String> matched = new ArrayList<>();
+        List<String> missing = new ArrayList<>();
+        Set<String> seenRequired = new HashSet<>();
+
+        for (String req : requiredSkills) {
+            if (req == null || req.isBlank()) continue;
+            String norm = normalize(req);
+            if (!seenRequired.add(norm)) continue;
+            if (normalizedCandidate.contains(norm)) {
+                matched.add(req.trim());
+            } else {
+                missing.add(req.trim());
+            }
+        }
+        return new SkillMatchResult(missing.isEmpty(), List.copyOf(matched), List.copyOf(missing));
+    }
+
+    public record SkillMatchResult(boolean matched, List<String> matchedSkills, List<String> missingSkills) {}
 }
