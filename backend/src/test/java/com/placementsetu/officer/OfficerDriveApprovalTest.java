@@ -178,7 +178,7 @@ class OfficerDriveApprovalTest {
     void testOfficerControllerSecurityAndReadOnlyCompanyFields() {
         PreAuthorize auth = OfficerDriveController.class.getAnnotation(PreAuthorize.class);
         assertNotNull(auth);
-        assertEquals("hasRole('PLACEMENT_OFFICER')", auth.value());
+        assertEquals("hasAnyRole('PLACEMENT_OFFICER', 'ADMIN')", auth.value());
 
         boolean hasEditEndpoint = Arrays.stream(OfficerDriveController.class.getDeclaredMethods())
                 .anyMatch(m -> m.isAnnotationPresent(PutMapping.class) || m.isAnnotationPresent(PatchMapping.class));

@@ -59,7 +59,7 @@ export default function Header() {
         {/* Action Controls */}
         <div className="gv-header__actions">
           {isAuthenticated ? (
-            <div className="gv-flex gv-gap-sm">
+            <div className="gv-header__desktop-actions">
               <button
                 type="button"
                 onClick={handlePortalRedirect}
@@ -79,7 +79,7 @@ export default function Header() {
               </button>
             </div>
           ) : (
-            <div className="gv-flex gv-gap-sm">
+            <div className="gv-header__desktop-actions">
               <Link to={ROUTES.LOGIN} className="gv-btn gv-btn--outline gv-btn--sm">
                 Login
               </Link>

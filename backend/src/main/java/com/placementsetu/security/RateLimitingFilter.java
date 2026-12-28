@@ -55,12 +55,22 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         this(objectMapper, "");
     }
 
-    // Rate limit thresholds (per 1-minute window)
-    private static final int GLOBAL_MAX_REQUESTS_PER_MINUTE = 120;
-    private static final int MUTATION_MAX_REQUESTS_PER_MINUTE = 40;
-    private static final int AUTH_MAX_REQUESTS_PER_MINUTE = 15;
-    private static final int RESUME_MAX_REQUESTS_PER_MINUTE = 5;
-    private static final int PUBLIC_MAX_REQUESTS_PER_MINUTE = 60;
+    // Rate limit thresholds (per 1-minute window, configurable via app.rate-limit.* / env vars)
+    @Value("${app.rate-limit.global:120}")
+    private int globalMaxRequestsPerMinute = 120;
+
+    @Value("${app.rate-limit.mutation:40}")
+    private int mutationMaxRequestsPerMinute = 40;
+
+    @Value("${app.rate-limit.auth:15}")
+    private int authMaxRequestsPerMinute = 15;
+
+    @Value("${app.rate-limit.resume:5}")
+    private int resumeMaxRequestsPerMinute = 5;
+
+    @Value("${app.rate-limit.public:60}")
+    private int publicMaxRequestsPerMinute = 60;
+
     private static final long WINDOW_MS = 60_000L;
 
     // Thread-safe request timestamp tracking per (IP + action scope)
@@ -81,47 +91,47 @@ public class RateLimitingFilter extends OncePerRequestFilter {
             String clientIp = resolveClientIp(request);
 
             // Tier 1: Global Rate Limit (Every request per IP)
-            int globalRemaining = getRemainingRequests(clientIp + ":global", GLOBAL_MAX_REQUESTS_PER_MINUTE);
+            int globalRemaining = getRemainingRequests(clientIp + ":global", globalMaxRequestsPerMinute);
             if (globalRemaining <= 0) {
-                sendRateLimitResponse(response, "Global API rate limit exceeded. Maximum 120 requests per minute allowed.", 120);
+                sendRateLimitResponse(response, "Global API rate limit exceeded. Maximum " + globalMaxRequestsPerMinute + " requests per minute allowed.", globalMaxRequestsPerMinute);
                 return;
             }
 
             // Tier 2: Specific Sensitive Action Limits
             if (path.startsWith("/api/v1/auth/")) {
-                int authRemaining = getRemainingRequests(clientIp + ":auth", AUTH_MAX_REQUESTS_PER_MINUTE);
+                int authRemaining = getRemainingRequests(clientIp + ":auth", authMaxRequestsPerMinute);
                 if (authRemaining <= 0) {
-                    sendRateLimitResponse(response, "Too many authentication attempts. Please wait 1 minute before trying again.", AUTH_MAX_REQUESTS_PER_MINUTE);
+                    sendRateLimitResponse(response, "Too many authentication attempts. Please wait 1 minute before trying again.", authMaxRequestsPerMinute);
                     return;
                 }
-                response.setHeader("X-RateLimit-Limit", String.valueOf(AUTH_MAX_REQUESTS_PER_MINUTE));
+                response.setHeader("X-RateLimit-Limit", String.valueOf(authMaxRequestsPerMinute));
                 response.setHeader("X-RateLimit-Remaining", String.valueOf(Math.max(0, authRemaining - 1)));
             } else if (path.startsWith("/api/v1/resumes")) {
-                int resumeRemaining = getRemainingRequests(clientIp + ":resume", RESUME_MAX_REQUESTS_PER_MINUTE);
+                int resumeRemaining = getRemainingRequests(clientIp + ":resume", resumeMaxRequestsPerMinute);
                 if (resumeRemaining <= 0) {
-                    sendRateLimitResponse(response, "Resume upload/parsing rate limit exceeded. Maximum 5 operations per minute allowed.", RESUME_MAX_REQUESTS_PER_MINUTE);
+                    sendRateLimitResponse(response, "Resume upload/parsing rate limit exceeded. Maximum " + resumeMaxRequestsPerMinute + " operations per minute allowed.", resumeMaxRequestsPerMinute);
                     return;
                 }
-                response.setHeader("X-RateLimit-Limit", String.valueOf(RESUME_MAX_REQUESTS_PER_MINUTE));
+                response.setHeader("X-RateLimit-Limit", String.valueOf(resumeMaxRequestsPerMinute));
                 response.setHeader("X-RateLimit-Remaining", String.valueOf(Math.max(0, resumeRemaining - 1)));
             } else if (path.startsWith("/api/v1/public/")) {
-                int publicRemaining = getRemainingRequests(clientIp + ":public", PUBLIC_MAX_REQUESTS_PER_MINUTE);
+                int publicRemaining = getRemainingRequests(clientIp + ":public", publicMaxRequestsPerMinute);
                 if (publicRemaining <= 0) {
-                    sendRateLimitResponse(response, "Public browsing rate limit exceeded. Maximum 60 requests per minute allowed.", PUBLIC_MAX_REQUESTS_PER_MINUTE);
+                    sendRateLimitResponse(response, "Public browsing rate limit exceeded. Maximum " + publicMaxRequestsPerMinute + " requests per minute allowed.", publicMaxRequestsPerMinute);
                     return;
                 }
-                response.setHeader("X-RateLimit-Limit", String.valueOf(PUBLIC_MAX_REQUESTS_PER_MINUTE));
+                response.setHeader("X-RateLimit-Limit", String.valueOf(publicMaxRequestsPerMinute));
                 response.setHeader("X-RateLimit-Remaining", String.valueOf(Math.max(0, publicRemaining - 1)));
             } else if ("POST".equals(method) || "PUT".equals(method) || "PATCH".equals(method) || "DELETE".equals(method)) {
-                int mutationRemaining = getRemainingRequests(clientIp + ":mutation", MUTATION_MAX_REQUESTS_PER_MINUTE);
+                int mutationRemaining = getRemainingRequests(clientIp + ":mutation", mutationMaxRequestsPerMinute);
                 if (mutationRemaining <= 0) {
-                    sendRateLimitResponse(response, "Mutation rate limit exceeded. Maximum 40 state-changing requests per minute allowed.", MUTATION_MAX_REQUESTS_PER_MINUTE);
+                    sendRateLimitResponse(response, "Mutation rate limit exceeded. Maximum " + mutationMaxRequestsPerMinute + " state-changing requests per minute allowed.", mutationMaxRequestsPerMinute);
                     return;
                 }
-                response.setHeader("X-RateLimit-Limit", String.valueOf(MUTATION_MAX_REQUESTS_PER_MINUTE));
+                response.setHeader("X-RateLimit-Limit", String.valueOf(mutationMaxRequestsPerMinute));
                 response.setHeader("X-RateLimit-Remaining", String.valueOf(Math.max(0, mutationRemaining - 1)));
             } else {
-                response.setHeader("X-RateLimit-Limit", String.valueOf(GLOBAL_MAX_REQUESTS_PER_MINUTE));
+                response.setHeader("X-RateLimit-Limit", String.valueOf(globalMaxRequestsPerMinute));
                 response.setHeader("X-RateLimit-Remaining", String.valueOf(Math.max(0, globalRemaining - 1)));
             }
 

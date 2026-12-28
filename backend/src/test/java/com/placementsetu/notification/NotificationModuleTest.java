@@ -74,7 +74,7 @@ class NotificationModuleTest {
     void testRoleSpecificNotificationControllers() {
         assertEquals("hasRole('STUDENT')", StudentController.class.getAnnotation(PreAuthorize.class).value());
         assertEquals("hasRole('COMPANY')", CompanyNotificationController.class.getAnnotation(PreAuthorize.class).value());
-        assertEquals("hasRole('PLACEMENT_OFFICER')", OfficerNotificationController.class.getAnnotation(PreAuthorize.class).value());
+        assertEquals("hasAnyRole('PLACEMENT_OFFICER', 'ADMIN')", OfficerNotificationController.class.getAnnotation(PreAuthorize.class).value());
     }
 
     @Test

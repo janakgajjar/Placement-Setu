@@ -106,7 +106,7 @@ class StudentProfileApprovalTest {
     void testOfficerStudentControllerRoleGuard() {
         PreAuthorize preAuth = OfficerStudentController.class.getAnnotation(PreAuthorize.class);
         assertNotNull(preAuth);
-        assertEquals("hasRole('PLACEMENT_OFFICER')", preAuth.value());
+        assertEquals("hasAnyRole('PLACEMENT_OFFICER', 'ADMIN')", preAuth.value());
     }
 
     @Test

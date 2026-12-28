@@ -41,3 +41,8 @@ Thumbs.db
 
 # Local uploaded resumes
 backend/data/
+
+# Secrets & Kubernetes secret manifests (never commit!)
+k8s/secret.yaml
+secret.txt
+secret.b64

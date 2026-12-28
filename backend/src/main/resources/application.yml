@@ -83,5 +83,5 @@ app:
 # --- Gemini AI (Resume Service AI parsing) ---
 gemini:
   api:
-    key: ${GEMINI_API_KEY:Your_Actual_Key}
+    key: ${GEMINI_API_KEY:}
     url: https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent
